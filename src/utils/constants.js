@@ -43,6 +43,8 @@ export const ROUTES = {
   AUDIT_LOG: '/audit-log',
   PROFILE: '/profile',
   SETTINGS: '/settings',
+  PRIVACY_POLICY: '/privacy-policy',
+  TERMS_AND_CONDITIONS: '/terms-and-conditions',
 };
 
 export const STATS_DATA = [

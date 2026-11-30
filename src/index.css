@@ -310,3 +310,24 @@
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: #c4b49c;
 }
+
+/* Collection trends chart — left-to-right reveal */
+.collection-chart-reveal {
+  transform-origin: 0 0;
+  animation: collectionChartReveal 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes collectionChartReveal {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-chart-reveal {
+    animation: none;
+  }
+}

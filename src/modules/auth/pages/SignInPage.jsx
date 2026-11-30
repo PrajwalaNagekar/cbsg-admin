@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import AuthBrandPanel from '../components/AuthBrandPanel';
 import SignInForm from '../components/SignInForm';
@@ -39,7 +39,22 @@ export function SignInPage() {
 
         {/* Right Footer Legal */}
         <div className="pt-6 text-center text-xs text-stone-600 select-none">
-          CBSG Finance Limited · Staff Console v2.6 · Authorized Access Only
+          <p>CBSG Finance Limited · Staff Console v2.6 · Authorized Access Only</p>
+          <div className="mt-1.5 flex items-center justify-center gap-2.5 text-[11px] text-stone-500">
+            <Link
+              to={ROUTES.PRIVACY_POLICY}
+              className="hover:text-[#9e6212] hover:underline underline-offset-2 transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link
+              to={ROUTES.TERMS_AND_CONDITIONS}
+              className="hover:text-[#9e6212] hover:underline underline-offset-2 transition-colors"
+            >
+              Terms &amp; Conditions
+            </Link>
+          </div>
         </div>
       </div>
     </div>

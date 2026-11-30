@@ -1,187 +1,245 @@
-/**
- * CBSG Admin Console Dashboard Data & Service
- * Matches the official CBSG Finance Limited Performance Overview Console
- */
+import { api } from '../../../services/api';
+import { APP_CONFIG } from '../../../utils/constants';
+import { formatCurrency, formatNumber } from '../../../utils/helpers';
 
-export const performanceOverviewData = {
+const formatCompactINR = (value) => {
+  const amount = Number(value || 0);
+  if (amount >= 10_000_000) {
+    return `₹${(amount / 10_000_000).toFixed(2)} Cr`;
+  }
+  if (amount >= 100_000) {
+    return `₹${(amount / 100_000).toFixed(2)} L`;
+  }
+  return formatCurrency(amount);
+};
+
+const formatIstDateTime = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+
+  const datePart = date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Kolkata',
+  });
+  const timePart = date
+    .toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: 'Asia/Kolkata',
+    })
+    .toLowerCase();
+
+  return `${datePart} ${timePart}`;
+};
+
+export const EMPTY_DASHBOARD_DATA = {
   hero: {
     title: 'Explore your',
     titleEmphasis: 'performance',
     tag: 'Analytics · Portfolio overview',
-    organization: 'CBSG Finance Limited',
+    organization: APP_CONFIG.APP_NAME,
     depositBookLabel: 'Deposit book',
-    depositBookValue: '₹7.72 L',
+    depositBookValue: '₹0',
+    depositBookExact: '₹0',
+    rawDepositBook: 0,
   },
-
   portfolioPerformance: [
     {
       id: 'active-customers',
       indicator: 'Active customers',
-      value: '13',
-      status: 'Active',
-      statusVariant: 'success',
+      value: '0',
+      status: 'None',
+      statusVariant: 'warning',
     },
     {
       id: 'savings-plans',
       indicator: 'Savings plans',
-      value: '14',
-      status: 'Active',
-      statusVariant: 'success',
+      value: '0',
+      status: 'None',
+      statusVariant: 'warning',
     },
     {
       id: 'incentives-payable',
       indicator: 'Incentives payable',
-      value: '₹10,605',
-      status: 'Payable',
-      statusVariant: 'warning',
+      value: '₹0',
+      status: 'Settled',
+      statusVariant: 'success',
     },
     {
       id: 'pending-kyc',
       indicator: 'Pending KYC',
-      value: '2',
-      status: 'Pending',
-      statusVariant: 'warning',
+      value: '0',
+      status: 'Clear',
+      statusVariant: 'success',
     },
   ],
-
   goalProgress: {
-    percentage: 96.9,
+    percentage: 0,
     label: 'collection efficiency',
-    missedWeeks: 8,
-    scheduledInstalments: 259,
+    missedWeeks: 0,
+    scheduledInstalments: 0,
   },
-
   operationsOverview: {
-    pendingKyc: 2,
-    approvals: 1,
+    pendingKyc: 0,
+    approvals: 0,
+    pendingKycList: [],
+    pendingApprovalsList: [],
   },
-
   collectionTrends: {
     todayAmount: '₹0',
+    rawTodayAmount: 0,
+    todayCount: 0,
     todayLabel: 'Daily deposit collections',
     isTodayActive: true,
-    yAxis: ['₹80k', '₹60k', '₹40k', '₹20k', '₹0k'],
-    dates: [
-      { date: '7 Nov', value: 24 },
-      { date: '8 Nov', value: 29 },
-      { date: '9 Nov', value: 31 },
-      { date: '10 Nov', value: 28 },
-      { date: '11 Nov', value: 30 },
-      { date: '12 Nov', value: 29 },
-      { date: '13 Nov', value: 28 },
-      { date: '14 Nov', value: 27 },
-      { date: '15 Nov', value: 28 },
-      { date: '16 Nov', value: 36 },
-      { date: '17 Nov', value: 76 }, // Major Peak on 17 Nov
-      { date: '18 Nov', value: 28 },
-      { date: '19 Nov', value: 24 },
-      { date: '20 Nov', value: 20 },
-    ],
+    dates: [],
   },
+  liveTransactions: [],
+  topExecutives: [],
+};
 
-  liveTransactions: [
-    {
-      id: 'tx-1',
-      time: '19 Nov 05:58 pm',
-      customer: 'dodmdd',
-      type: 'Deposit',
-      by: 'App',
-      amount: '₹100',
-      status: 'Success',
-    },
-    {
-      id: 'tx-2',
-      time: '19 Nov 05:01 pm',
-      customer: 'dodmdd',
-      type: 'Deposit',
-      by: 'App',
-      amount: '₹100',
-      status: 'Success',
-    },
-    {
-      id: 'tx-3',
-      time: '19 Nov 12:45 pm',
-      customer: 'Lakshmi Reddy',
-      type: 'Deposit',
-      by: 'Vikram Singh',
-      amount: '₹200',
-      status: 'Success',
-    },
-    {
-      id: 'tx-4',
-      time: '19 Nov 11:30 am',
-      customer: 'Neha Gupta',
-      type: 'Deposit',
-      by: 'Sneha Iyer',
-      amount: '₹500',
-      status: 'Success',
-    },
-  ],
+const mapDashboardResponse = (payload = {}) => {
+  const depositBook = Number(payload.depositBook || 0);
+  const portfolio = payload.portfolio || {};
+  const goalProgress = payload.goalProgress || {};
+  const ops = payload.operationsOverview || {};
+  const trends = payload.collectionTrends || {};
 
-  topExecutives: [
-    {
-      id: 'exec-1',
-      name: 'Anil Mehta',
-      role: 'Team leader · Pune',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
-      customers: 10,
-      collectedToday: '₹0',
-      trend: 'up',
-    },
-  ],
+  const activeCustomers = Number(portfolio.activeCustomers || 0);
+  const savingsPlans = Number(portfolio.savingsPlans || 0);
+  const incentivesPayable = Number(portfolio.incentivesPayable || 0);
+  const pendingKyc = Number(portfolio.pendingKyc || 0);
 
-  // Also include the 4 statistics cards for complete coverage
-  stats: [
-    {
-      id: 'total-users',
-      title: 'Total Users',
-      count: 18420,
-      change: '+12.5%',
-      isPositive: true,
-      trend: 'up',
-      subtitle: 'vs last month',
-      color: 'blue',
-      iconName: 'Users',
+  return {
+    hero: {
+      title: 'Explore your',
+      titleEmphasis: 'performance',
+      tag: 'Analytics · Portfolio overview',
+      organization: APP_CONFIG.APP_NAME,
+      depositBookLabel: 'Deposit book',
+      depositBookValue: formatCompactINR(depositBook),
+      depositBookExact: formatCurrency(depositBook),
+      rawDepositBook: depositBook,
     },
-    {
-      id: 'active-users',
-      title: 'Active Users',
-      count: 14290,
-      change: '+8.2%',
-      isPositive: true,
-      trend: 'up',
-      subtitle: 'vs last week',
-      color: 'emerald',
-      iconName: 'UserCheck',
+
+    portfolioPerformance: [
+      {
+        id: 'active-customers',
+        indicator: 'Active customers',
+        value: formatNumber(activeCustomers),
+        status: activeCustomers > 0 ? 'Active' : 'None',
+        statusVariant: activeCustomers > 0 ? 'success' : 'warning',
+      },
+      {
+        id: 'savings-plans',
+        indicator: 'Savings plans',
+        value: formatNumber(savingsPlans),
+        status: savingsPlans > 0 ? 'Active' : 'None',
+        statusVariant: savingsPlans > 0 ? 'success' : 'warning',
+      },
+      {
+        id: 'incentives-payable',
+        indicator: 'Incentives payable',
+        value: formatCurrency(incentivesPayable),
+        status: incentivesPayable > 0 ? 'Payable' : 'Settled',
+        statusVariant: incentivesPayable > 0 ? 'warning' : 'success',
+      },
+      {
+        id: 'pending-kyc',
+        indicator: 'Pending KYC',
+        value: formatNumber(pendingKyc),
+        status: pendingKyc > 0 ? 'Pending' : 'Clear',
+        statusVariant: pendingKyc > 0 ? 'warning' : 'success',
+      },
+    ],
+
+    goalProgress: {
+      percentage: Number(goalProgress.percentage || 0),
+      label: goalProgress.label || 'collection efficiency',
+      missedWeeks: Number(goalProgress.missedWeeks || 0),
+      scheduledInstalments: Number(goalProgress.scheduledInstalments || 0),
     },
-    {
-      id: 'pending-tasks',
-      title: 'Pending Tasks',
-      count: 38,
-      change: '-4.3%',
-      isPositive: true,
-      trend: 'down',
-      subtitle: 'clearing faster',
-      color: 'amber',
-      iconName: 'Clock',
+
+    operationsOverview: {
+      pendingKyc: Number(ops.pendingKyc ?? pendingKyc),
+      approvals: Number(ops.approvals || 0),
+      pendingKycList: (ops.pendingKycList || []).map((item) => ({
+        id: item.id,
+        customerId: item.customerId,
+        name: item.name || 'Unknown Customer',
+        phone: item.phone || '—',
+        status: item.status || 'PENDING',
+        submittedAt: formatIstDateTime(item.submittedAt),
+      })),
+      pendingApprovalsList: (ops.pendingApprovalsList || []).map((item) => ({
+        id: item.id,
+        agentId: item.agentId,
+        agentName: item.agentName || 'Unknown Agent',
+        employeeId: item.employeeId || null,
+        branch: item.branch || null,
+        amount: formatCurrency(item.amount),
+        rawAmount: Number(item.amount || 0),
+        bankName: item.bankName || '—',
+        submittedDate: formatIstDateTime(item.submittedDate),
+        status: item.status || 'pending',
+      })),
     },
-    {
-      id: 'completed-tasks',
-      title: 'Completed Tasks',
-      count: 1429,
-      change: '+18.7%',
-      isPositive: true,
-      trend: 'up',
-      subtitle: 'this billing cycle',
-      color: 'indigo',
-      iconName: 'CheckCircle',
+
+    collectionTrends: {
+      todayAmount: formatCurrency(trends.todayAmount || 0),
+      rawTodayAmount: Number(trends.todayAmount || 0),
+      todayCount: Number(trends.todayCount || 0),
+      todayLabel: trends.todayLabel || 'Daily deposit collections',
+      isTodayActive: trends.isTodayActive ?? true,
+      dates: (trends.dates || []).map((entry) => ({
+        date: entry.date,
+        isoDate: entry.isoDate,
+        amount: Number(entry.amount ?? (entry.value || 0) * 1000),
+        value: Number(entry.value || 0),
+        count: Number(entry.count || 0),
+      })),
     },
-  ],
+
+    liveTransactions: (payload.liveTransactions || []).map((tx) => ({
+      id: tx.id,
+      transactionId: tx.transactionId,
+      customerId: tx.customerId,
+      time: formatIstDateTime(tx.createdAt),
+      customer: tx.customer || 'Unknown Customer',
+      type: tx.type || 'Deposit',
+      rawType: tx.rawType || 'SAVING',
+      by: tx.by || 'App',
+      amount: formatCurrency(tx.amount),
+      rawAmount: Number(tx.amount || 0),
+      status: tx.status || 'Success',
+      rawStatus: tx.rawStatus || 'COMPLETED',
+    })),
+
+    topExecutives: (payload.topExecutives || []).map((exec) => ({
+      id: exec.id,
+      employeeId: exec.employeeId,
+      name: exec.name || 'Executive',
+      role: exec.role || 'Executive Manager',
+      branch: exec.branch,
+      city: exec.city,
+      avatar: exec.avatar || null,
+      customers: Number(exec.customers || 0),
+      totalSaving: formatCurrency(exec.totalSaving || 0),
+      rawTotalSaving: Number(exec.totalSaving || 0),
+      collectedToday: formatCurrency(exec.collectedToday || 0),
+      rawCollectedToday: Number(exec.collectedToday || 0),
+      trend: exec.trend || 'up',
+      trendPoints: Array.isArray(exec.trendPoints) ? exec.trendPoints : [],
+    })),
+  };
 };
 
 export const dashboardService = {
   async getDashboardSummary() {
-    return performanceOverviewData;
+    const { data } = await api.get('/admin/dashboard');
+    return mapDashboardResponse(data?.data || {});
   },
 };
 

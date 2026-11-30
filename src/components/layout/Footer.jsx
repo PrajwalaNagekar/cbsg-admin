@@ -1,5 +1,6 @@
 import React from 'react';
-import { APP_CONFIG } from '../../utils/constants';
+import { Link } from 'react-router-dom';
+import { APP_CONFIG, ROUTES } from '../../utils/constants';
 
 export function Footer() {
   return (
@@ -15,7 +16,15 @@ export function Footer() {
           <span className="text-emerald-700 font-medium">Audit-ready Maker-Checker System</span>
         </div>
 
-        <div className="flex items-center gap-4 text-slate-600">
+        <div className="flex flex-wrap items-center justify-center gap-4 text-slate-600">
+          <Link to={ROUTES.PRIVACY_POLICY} className="hover:text-[#9e6212] transition-colors">
+            Privacy Policy
+          </Link>
+          <span>·</span>
+          <Link to={ROUTES.TERMS_AND_CONDITIONS} className="hover:text-[#9e6212] transition-colors">
+            Terms &amp; Conditions
+          </Link>
+          <span>·</span>
           <a
             href={APP_CONFIG.LAUNCHER_URL}
             target="_blank"

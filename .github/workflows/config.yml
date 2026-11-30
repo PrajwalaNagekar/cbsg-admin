@@ -1,0 +1,64 @@
+name: Deploy CBSG Frontend to EC2
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Build and Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build Frontend
+        run: npm run build
+
+      - name: Prepare EC2 Directory
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            mkdir -p /tmp/cbsg-dist
+            mkdir -p /home/ubuntu/CBSG-frontend/dist
+
+      - name: Copy Build Files to EC2
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "dist/*"
+          target: "/tmp/cbsg-dist/"
+          strip_components: 1
+          overwrite: true
+
+      - name: Deploy and Reload Nginx
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            sudo rm -rf /home/ubuntu/CBSG-frontend/dist/*
+            sudo cp -r /tmp/cbsg-dist/. /home/ubuntu/CBSG-frontend/dist/
+            sudo chown -R ubuntu:ubuntu /home/ubuntu/CBSG-frontend/dist
+            sudo nginx -t
+            sudo systemctl reload nginx
+            rm -rf /tmp/cbsg-dist
+            echo "CBSG Frontend deployed successfully!"
