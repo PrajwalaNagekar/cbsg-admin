@@ -25,6 +25,10 @@ export function Footer() {
             Terms &amp; Conditions
           </Link>
           <span>·</span>
+          <Link to={ROUTES.DELETE_ACCOUNT} className="hover:text-[#9e6212] transition-colors">
+            Delete Account
+          </Link>
+          <span>·</span>
           <a
             href={APP_CONFIG.LAUNCHER_URL}
             target="_blank"

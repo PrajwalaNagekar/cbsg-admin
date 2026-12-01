@@ -15,6 +15,7 @@ import {
   UserCog,
   Clock,
   Settings as SettingsIcon,
+  Bell,
   X,
 } from 'lucide-react';
 import Logo from '../common/Logo';
@@ -28,6 +29,7 @@ const MENU_GROUPS = [
     group: 'Dashboard',
     items: [
       { name: 'Overview', icon: LayoutGrid, path: ROUTES.DASHBOARD, end: true },
+      { name: 'Notifications', icon: Bell, path: ROUTES.NOTIFICATIONS },
     ],
   },
   {

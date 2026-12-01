@@ -54,6 +54,13 @@ export function SignInPage() {
             >
               Terms &amp; Conditions
             </Link>
+            <span aria-hidden="true">·</span>
+            <Link
+              to={ROUTES.DELETE_ACCOUNT}
+              className="hover:text-[#9e6212] hover:underline underline-offset-2 transition-colors"
+            >
+              Delete Account
+            </Link>
           </div>
         </div>
       </div>

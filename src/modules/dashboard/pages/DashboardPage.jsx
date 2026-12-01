@@ -121,13 +121,6 @@ export function DashboardPage() {
         item.value,
         item.status,
       ]),
-      [
-        'Goal Progress',
-        'Collection Efficiency',
-        `${data.goalProgress.missedWeeks} missed · ${data.goalProgress.scheduledInstalments} instalments`,
-        `${data.goalProgress.percentage}%`,
-        'Active',
-      ],
       ...data.collectionTrends.dates.map((d) => [
         'Daily Collection',
         d.date,
@@ -342,66 +335,6 @@ export function DashboardPage() {
                   ))}
             </div>
           </div>
-
-          {/* Goal progress Card */}
-          <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-2xs">
-            <div className="text-[10.5px] font-bold text-[#8a7e75] uppercase tracking-wider mb-2">
-              Goal progress
-            </div>
-
-            <div className="flex items-baseline mb-3">
-              {loading ? (
-                <span className="h-8 w-20 rounded-lg bg-[#f3efe6] animate-pulse" />
-              ) : (
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#2c1b15]">
-                  {data.goalProgress.percentage}%
-                </span>
-              )}
-              <span className="text-xs text-[#7a6e67] ml-2">
-                {data.goalProgress.label}
-              </span>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="w-full bg-[#eee9df] rounded-full h-1.5 overflow-hidden">
-              <div
-                className="bg-[#c88a29] h-1.5 rounded-full transition-all duration-700"
-                style={{
-                  width: `${Math.min(100, Math.max(0, data.goalProgress.percentage))}%`,
-                }}
-              />
-            </div>
-
-            <p className="mt-3 text-[11px] text-[#8a7e75]">
-              {data.goalProgress.missedWeeks} failed/reversed ·{' '}
-              {data.goalProgress.scheduledInstalments} deposit instalments
-            </p>
-          </div>
-
-          {/* Operations Overview Card */}
-          <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-2xs">
-            <h4 className="text-xs font-bold text-[#8a7e75] uppercase tracking-wider mb-3">
-              Operations overview
-            </h4>
-
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setActiveModal('kyc')}
-                className="py-2.5 px-3 rounded-xl bg-[#f8f5ee] hover:bg-[#eee8dc] border border-[#e8e2d5] text-xs font-bold text-[#2c1b15] text-center transition-colors cursor-pointer"
-              >
-                {data.operationsOverview.pendingKyc} KYC pending
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveModal('approvals')}
-                className="py-2.5 px-3 rounded-xl bg-[#f8f5ee] hover:bg-[#eee8dc] border border-[#e8e2d5] text-xs font-bold text-[#2c1b15] text-center transition-colors cursor-pointer"
-              >
-                {data.operationsOverview.approvals} approvals
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* ================= RIGHT COLUMN (approx 7 cols on lg) ================= */}
@@ -536,7 +469,10 @@ export function DashboardPage() {
               </table>
             </div>
           </div>
+        </div>
 
+        {/* ================= FULL WIDTH TOP EXECUTIVES SECTION ================= */}
+        <div className="lg:col-span-12">
           {/* Top Executives Card */}
           <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-2xs">
             <h4 className="text-sm font-bold text-[#2c1b15] mb-3">
@@ -550,6 +486,7 @@ export function DashboardPage() {
                   <tr className="border-b border-[#f3efe6] text-[10.5px] uppercase tracking-wider text-[#968a80]">
                     <th className="pb-2 font-semibold">EXECUTIVE</th>
                     <th className="pb-2 font-semibold">CUSTOMERS</th>
+                    <th className="pb-2 font-semibold">TOTAL SAVINGS</th>
                     <th className="pb-2 font-semibold">COLLECTED TODAY</th>
                     <th className="pb-2 font-semibold text-right">TREND</th>
                   </tr>
@@ -558,7 +495,7 @@ export function DashboardPage() {
                   {loading ? (
                     Array.from({ length: 3 }).map((_, idx) => (
                       <tr key={idx}>
-                        <td colSpan={4} className="py-3">
+                        <td colSpan={5} className="py-3">
                           <div className="h-5 w-full rounded bg-[#f3efe6] animate-pulse" />
                         </td>
                       </tr>
@@ -566,7 +503,7 @@ export function DashboardPage() {
                   ) : data.topExecutives.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={4}
+                        colSpan={5}
                         className="py-6 text-center text-xs text-[#8a7e75]"
                       >
                         No active executives found.
@@ -601,6 +538,9 @@ export function DashboardPage() {
                         </td>
                         <td className="py-2.5 font-bold text-[#2c1b15]">
                           {exec.customers}
+                        </td>
+                        <td className="py-2.5 font-bold text-[#2c1b15] font-mono">
+                          {exec.totalSaving}
                         </td>
                         <td className="py-2.5 font-bold text-[#2c1b15] font-mono">
                           {exec.collectedToday}
@@ -639,11 +579,7 @@ export function DashboardPage() {
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#ded8cb]">
             <div className="flex items-center justify-between pb-3 border-b border-[#f0ebdF]">
               <h3 className="font-bold text-sm text-[#2c1b15]">
-                {activeModal === 'kyc' &&
-                  `Pending KYC Applications (${data.operationsOverview.pendingKyc})`}
-                {activeModal === 'approvals' &&
-                  `Pending Payout Approvals (${data.operationsOverview.approvals})`}
-                {activeModal === 'details' && 'Full Portfolio Reports'}
+                Full Portfolio Reports
               </h3>
               <button
                 type="button"
@@ -655,100 +591,25 @@ export function DashboardPage() {
             </div>
 
             <div className="py-4 text-xs text-[#5e5148] space-y-3">
-              {activeModal === 'kyc' && (
-                <>
-                  {data.operationsOverview.pendingKycList.length === 0 ? (
-                    <p>No pending KYC applications awaiting verification.</p>
-                  ) : (
-                    <>
-                      <p>
-                        Customers with submitted KYC records awaiting verification:
-                      </p>
-                      <div className="p-3 bg-[#faf8f4] rounded-xl border border-[#e8e2d5] space-y-2">
-                        {data.operationsOverview.pendingKycList.map((kyc, idx) => (
-                          <div
-                            key={kyc.id}
-                            className="flex justify-between items-center gap-2"
-                          >
-                            <div className="min-w-0">
-                              <div className="font-bold text-[#2c1b15] truncate">
-                                {idx + 1}. {kyc.name}
-                              </div>
-                              <div className="text-[10px] text-[#8a7e75]">
-                                {kyc.phone} · {kyc.submittedAt}
-                              </div>
-                            </div>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#fef1db] text-[#b46500] shrink-0">
-                              Pending
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </>
-              )}
-
-              {activeModal === 'approvals' && (
-                <>
-                  {data.operationsOverview.pendingApprovalsList.length === 0 ? (
-                    <p>No pending payout requests in the approval desk.</p>
-                  ) : (
-                    <>
-                      <p>Pending withdrawal requests awaiting settlement:</p>
-                      <div className="p-3 bg-[#faf8f4] rounded-xl border border-[#e8e2d5] space-y-2.5">
-                        {data.operationsOverview.pendingApprovalsList.map((item) => (
-                          <div
-                            key={item.id}
-                            className="flex justify-between items-center gap-2"
-                          >
-                            <div className="min-w-0">
-                              <div className="font-bold text-[#2c1b15] truncate">
-                                {item.agentName}
-                                {item.employeeId ? ` (${item.employeeId})` : ''}
-                              </div>
-                              <div className="text-[10px] text-[#8a7e75] truncate">
-                                {item.amount} · {item.bankName}
-                              </div>
-                            </div>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#fef1db] text-[#b46500] shrink-0">
-                              Pending
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </>
-              )}
-
-              {activeModal === 'details' && (
-                <>
-                  <p>
-                    Live portfolio snapshot synchronized from CBSG Finance Limited
-                    production models.
-                  </p>
-                  <div className="p-3 bg-[#f8f5ee] rounded-xl border border-[#e8e2d5] text-[11px] space-y-1.5">
-                    <div>
-                      Deposit Book: <strong>{data.hero.depositBookExact}</strong>
-                    </div>
-                    <div>
-                      Today&apos;s Collection:{' '}
-                      <strong>{data.collectionTrends.todayAmount}</strong> (
-                      {data.collectionTrends.todayCount} deposits)
-                    </div>
-                    {data.portfolioPerformance.map((item) => (
-                      <div key={item.id}>
-                        {item.indicator}: <strong>{item.value}</strong>
-                      </div>
-                    ))}
-                    <div>
-                      Collection Efficiency:{' '}
-                      <strong>{data.goalProgress.percentage}%</strong>
-                    </div>
+              <p>
+                Live portfolio snapshot synchronized from CBSG Finance Limited
+                production models.
+              </p>
+              <div className="p-3 bg-[#f8f5ee] rounded-xl border border-[#e8e2d5] text-[11px] space-y-1.5">
+                <div>
+                  Deposit Book: <strong>{data.hero.depositBookExact}</strong>
+                </div>
+                <div>
+                  Today&apos;s Collection:{' '}
+                  <strong>{data.collectionTrends.todayAmount}</strong> (
+                  {data.collectionTrends.todayCount} deposits)
+                </div>
+                {data.portfolioPerformance.map((item) => (
+                  <div key={item.id}>
+                    {item.indicator}: <strong>{item.value}</strong>
                   </div>
-                </>
-              )}
+                ))}
+              </div>
             </div>
 
             <div className="pt-3 border-t border-[#f0ebdF] flex justify-end gap-2">
@@ -762,22 +623,12 @@ export function DashboardPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const target =
-                    activeModal === 'kyc'
-                      ? ROUTES.KYC_QUEUE
-                      : activeModal === 'approvals'
-                        ? ROUTES.PAYOUT_MANAGEMENT
-                        : ROUTES.REPORTS;
                   setActiveModal(null);
-                  navigate(target);
+                  navigate(ROUTES.REPORTS);
                 }}
                 className="px-3.5 py-1.5 rounded-xl bg-[#2c1b15] text-white text-xs font-semibold hover:bg-[#1a0f0b] cursor-pointer"
               >
-                {activeModal === 'kyc'
-                  ? 'Open KYC Queue'
-                  : activeModal === 'approvals'
-                    ? 'Open Payouts'
-                    : 'Open Reports'}
+                Open Reports
               </button>
             </div>
           </div>

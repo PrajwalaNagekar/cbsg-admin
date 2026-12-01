@@ -2,8 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Building2,
+  Calendar,
   CheckCircle2,
+  FileText,
   Mail,
+  ShieldCheck,
 } from 'lucide-react';
 import { APP_CONFIG, ROUTES } from '../../../utils/constants';
 import { cn } from '../../../utils/helpers';
@@ -13,17 +16,77 @@ import { cn } from '../../../utils/helpers';
  * Accessible without authentication; follows the warm cream, espresso, and gold palette.
  */
 export function LegalDocumentLayout({
-  activeDoc, // 'privacy' | 'terms'
+  activeDoc, // 'privacy' | 'terms' | 'delete-account'
+  title,
+  subtitle,
+  effectiveDate,
+  lastUpdated,
+  version,
   summaryTitle,
   summaryPoints = [],
+  contactCard,
+  topContent = null,
   sections = [],
 }) {
   const isPrivacy = activeDoc === 'privacy';
+  const isTerms = activeDoc === 'terms';
+  const isDeleteAccount = activeDoc === 'delete-account';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f6f4ed] text-[#2c1b15] font-sans antialiased">
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {/* Document Hero Header */}
+        {(title || subtitle || effectiveDate || version) && (
+          <header className="mb-6 rounded-2xl bg-linear-to-br from-[#2c1b15] via-[#3a241c] to-[#4a2f24] text-white p-6 sm:p-7 shadow-sm border border-[#4f3429]">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#f3d49b]">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>{APP_CONFIG.APP_NAME} · Official Compliance Document</span>
+              </div>
+
+              {version && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono font-semibold text-[#f8e6c2]">
+                  <FileText className="w-3 h-3" />
+                  <span>{version}</span>
+                </span>
+              )}
+            </div>
+
+            {title && (
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                {title}
+              </h1>
+            )}
+
+            {subtitle && (
+              <p className="mt-1.5 text-xs sm:text-sm text-[#e8ddd0] max-w-3xl leading-relaxed">
+                {subtitle}
+              </p>
+            )}
+
+            {(effectiveDate || lastUpdated) && (
+              <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-4 text-[11px] text-[#e4d5c3]">
+                {effectiveDate && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#e5a93b]" />
+                    <span>
+                      Effective date:{' '}
+                      <strong className="text-white font-semibold">{effectiveDate}</strong>
+                    </span>
+                  </span>
+                )}
+                {lastUpdated && lastUpdated !== effectiveDate && (
+                  <span>
+                    Last updated:{' '}
+                    <strong className="text-white font-semibold">{lastUpdated}</strong>
+                  </span>
+                )}
+              </div>
+            )}
+          </header>
+        )}
+
         {/* 2-Column Layout: Sticky TOC + Document Body */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: Table of Contents & Compliance Contact */}
@@ -76,25 +139,33 @@ export function LegalDocumentLayout({
             <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-2xs">
               <div className="flex items-center gap-2 text-xs font-bold text-[#2c1b15] mb-2">
                 <Building2 className="w-4 h-4 text-[#c88a29]" />
-                <span>Grievance &amp; Compliance Desk</span>
+                <span>{contactCard?.title || 'Grievance & Compliance Desk'}</span>
               </div>
               <p className="text-xs text-[#6f6355] leading-relaxed">
-                {APP_CONFIG.APP_NAME} — {APP_CONFIG.DEMO_STAFF_BRANCH}, Pune, Maharashtra, India.
+                {contactCard?.description ||
+                  `${APP_CONFIG.APP_NAME} — ${APP_CONFIG.DEMO_STAFF_BRANCH}, Pune, Maharashtra, India.`}
               </p>
-              <div className="mt-3 pt-3 border-t border-[#f3efe6] flex items-center gap-2 text-xs text-[#5a4e42]">
-                <Mail className="w-3.5 h-3.5 text-[#9e6212] shrink-0" />
-                <a
-                  href="mailto:compliance@cbsg.online"
-                  className="font-semibold text-[#9e6212] hover:underline"
-                >
-                  compliance@cbsg.online
-                </a>
-              </div>
+              {contactCard?.note ? (
+                <div className="mt-3 pt-3 border-t border-[#f3efe6] text-xs text-[#5a4e42] leading-relaxed">
+                  {contactCard.note}
+                </div>
+              ) : (
+                <div className="mt-3 pt-3 border-t border-[#f3efe6] flex items-center gap-2 text-xs text-[#5a4e42]">
+                  <Mail className="w-3.5 h-3.5 text-[#9e6212] shrink-0" />
+                  <a
+                    href="mailto:compliance@cbsg.online"
+                    className="font-semibold text-[#9e6212] hover:underline"
+                  >
+                    compliance@cbsg.online
+                  </a>
+                </div>
+              )}
             </div>
           </aside>
 
           {/* Right Column: Full Policy / Terms Content */}
           <div className="lg:col-span-8 space-y-5">
+            {topContent}
             {sections.map((section, idx) => (
               <section
                 key={section.id}
@@ -131,6 +202,76 @@ export function LegalDocumentLayout({
                         </li>
                       ))}
                     </ul>
+                  )}
+
+                  {section.afterParagraphs?.map((para, aIdx) => (
+                    <p key={`after-${aIdx}`}>{para}</p>
+                  ))}
+
+                  {section.subsections && section.subsections.length > 0 && (
+                    <div className="space-y-4 pt-1">
+                      {section.subsections.map((sub, sIdx) => (
+                        <div key={sIdx} className="space-y-2.5">
+                          <h3 className="text-sm font-bold text-[#2c1b15]">
+                            {sub.heading}
+                          </h3>
+                          {sub.paragraphs?.map((para, spIdx) => (
+                            <p key={spIdx}>{para}</p>
+                          ))}
+                          {sub.bullets && sub.bullets.length > 0 && (
+                            <ul className="space-y-2 pt-0.5">
+                              {sub.bullets.map((item, sbIdx) => (
+                                <li key={sbIdx} className="flex items-start gap-2.5">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#c88a29] shrink-0 mt-2" />
+                                  <span>
+                                    {item.label && (
+                                      <strong className="font-semibold text-[#2c1b15]">
+                                        {item.label}:{' '}
+                                      </strong>
+                                    )}
+                                    {item.text}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {sub.table && (
+                            <div className="overflow-x-auto rounded-xl border border-[#e8e2d5]">
+                              <table className="w-full text-left text-xs border-collapse">
+                                <thead>
+                                  <tr className="bg-[#faf7f0] border-b border-[#e8e2d5] text-[11px] uppercase tracking-wider text-[#6f6355]">
+                                    {sub.table.headers.map((header) => (
+                                      <th key={header} className="py-2.5 px-3.5 font-bold">
+                                        {header}
+                                      </th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#f3efe6]">
+                                  {sub.table.rows.map((row, rIdx) => (
+                                    <tr key={rIdx} className="align-top hover:bg-[#fcfaf5]">
+                                      {row.map((cell, cIdx) => (
+                                        <td
+                                          key={cIdx}
+                                          className={cn(
+                                            'py-2.5 px-3.5 leading-relaxed',
+                                            cIdx === 0
+                                              ? 'font-semibold text-[#2c1b15] whitespace-nowrap'
+                                              : 'text-[#4f4338]'
+                                          )}
+                                        >
+                                          {cell}
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   )}
 
                   {section.callout && (
@@ -181,10 +322,20 @@ export function LegalDocumentLayout({
               to={ROUTES.TERMS_AND_CONDITIONS}
               className={cn(
                 'hover:text-[#9e6212] transition-colors',
-                !isPrivacy && 'font-bold text-[#9e6212]'
+                isTerms && 'font-bold text-[#9e6212]'
               )}
             >
               Terms &amp; Conditions
+            </Link>
+            <span className="text-[#d8cdb9]">·</span>
+            <Link
+              to={ROUTES.DELETE_ACCOUNT}
+              className={cn(
+                'hover:text-[#9e6212] transition-colors',
+                isDeleteAccount && 'font-bold text-[#9e6212]'
+              )}
+            >
+              Delete Account
             </Link>
           </div>
         </div>
@@ -194,4 +345,3 @@ export function LegalDocumentLayout({
 }
 
 export default LegalDocumentLayout;
-

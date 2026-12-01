@@ -24,6 +24,7 @@ export const ROUTES = {
   LOGIN: '/login',
   TWO_FACTOR: '/two-factor',
   DASHBOARD: '/dashboard',
+  NOTIFICATIONS: '/notifications',
   CUSTOMERS: '/customers',
   CUSTOMER_RECORDS: '/customer-records',
   CUSTOMER_360: '/customer-360',
@@ -45,6 +46,7 @@ export const ROUTES = {
   SETTINGS: '/settings',
   PRIVACY_POLICY: '/privacy-policy',
   TERMS_AND_CONDITIONS: '/terms-and-conditions',
+  DELETE_ACCOUNT: '/delete-account',
 };
 
 export const STATS_DATA = [

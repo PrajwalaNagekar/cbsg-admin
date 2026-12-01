@@ -20,8 +20,10 @@ import UsersRolesPage from '../modules/admin/pages/UsersRolesPage';
 import AuditLogPage from '../modules/admin/pages/AuditLogPage';
 import ProfilePage from '../modules/dashboard/pages/ProfilePage';
 import SettingsPage from '../modules/dashboard/pages/SettingsPage';
+import NotificationsPage from '../modules/notifications/pages/NotificationsPage';
 import PrivacyPolicyPage from '../modules/legal/pages/PrivacyPolicyPage';
 import TermsConditionsPage from '../modules/legal/pages/TermsConditionsPage';
+import DeleteAccountPage from '../modules/legal/pages/DeleteAccountPage';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import useAuth from '../modules/auth/hooks/useAuth';
 import { ROUTES } from '../utils/constants';
@@ -54,8 +56,10 @@ export function AppRoutes() {
       {/* Public Legal & Compliance Pages (No authentication required) */}
       <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicyPage />} />
       <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsConditionsPage />} />
+      <Route path={ROUTES.DELETE_ACCOUNT} element={<DeleteAccountPage />} />
       <Route path="/privacy" element={<Navigate to={ROUTES.PRIVACY_POLICY} replace />} />
       <Route path="/terms" element={<Navigate to={ROUTES.TERMS_AND_CONDITIONS} replace />} />
+      <Route path="/account-deletion" element={<Navigate to={ROUTES.DELETE_ACCOUNT} replace />} />
 
       {/* Protected Staff Dashboard */}
       <Route
@@ -250,6 +254,16 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Protected Notifications */}
+      <Route
+        path={ROUTES.NOTIFICATIONS}
+        element={
+          <ProtectedRoute>
+            <NotificationsPage />
           </ProtectedRoute>
         }
       />

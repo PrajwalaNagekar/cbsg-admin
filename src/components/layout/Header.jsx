@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -9,12 +9,18 @@ import {
   LogOut,
   ExternalLink,
   Shield,
+  ArrowRight,
 } from 'lucide-react';
 import { GoSidebarCollapse, GoSidebarExpand } from 'react-icons/go';
 import useAuth from '../../modules/auth/hooks/useAuth';
 import useClickOutside from '../../hooks/useClickOutside';
 import { APP_CONFIG, ROUTES } from '../../utils/constants';
+import { timeAgo } from '../../utils/helpers';
 import { notify } from '../../utils/notify';
+import {
+  NOTIFICATIONS_UPDATED_EVENT,
+  notificationsService,
+} from '../../modules/notifications/services/notifications.service';
 
 const PAGE_TITLES = [
   { prefix: ROUTES.CUSTOMER_360, title: 'Customer 360' },
@@ -34,6 +40,7 @@ const PAGE_TITLES = [
   { prefix: ROUTES.BRANCHES, title: 'Branches' },
   { prefix: ROUTES.USERS_ROLES, title: 'Users & Roles' },
   { prefix: ROUTES.AUDIT_LOG, title: 'Audit Log' },
+  { prefix: ROUTES.NOTIFICATIONS, title: 'Notifications' },
   { prefix: ROUTES.PROFILE, title: 'Profile' },
   { prefix: ROUTES.SETTINGS, title: 'Settings' },
   { prefix: ROUTES.DASHBOARD, title: 'Dashboard', exact: true },
@@ -55,12 +62,31 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
 
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const profileRef = useRef(null);
   const notifRef = useRef(null);
 
   useClickOutside(profileRef, () => setProfileDropdownOpen(false));
   useClickOutside(notifRef, () => setNotificationsOpen(false));
+
+  const loadBellNotifications = useCallback(() => {
+    notificationsService
+      .getNotifications({ page: 1, limit: 5 })
+      .then((res) => {
+        setNotifications(res.notifications || []);
+        setUnreadCount(res.meta?.unreadCount ?? 0);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadBellNotifications();
+    const handler = () => loadBellNotifications();
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, handler);
+    return () => window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, handler);
+  }, [loadBellNotifications]);
 
   const handleLogout = async () => {
     try {
@@ -72,24 +98,10 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
     navigate(ROUTES.LOGIN);
   };
 
-  const notifications = [
-    {
-      id: 1,
-      title: 'KYC Document Verification',
-      message: '2 customer KYC applications pending in review queue.',
-      time: '12m ago',
-      unread: true,
-    },
-    {
-      id: 2,
-      title: 'Incentive Payout Approved',
-      message: 'Payout batch cleared by Super Admin.',
-      time: '1h ago',
-      unread: false,
-    },
-  ];
-
-  const unreadCount = 1;
+  const handleNotificationClick = () => {
+    setNotificationsOpen(false);
+    navigate(ROUTES.NOTIFICATIONS);
+  };
 
   return (
     <header className="h-16 bg-cream-50/90 backdrop-blur-md border-b border-cream-line sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4">
@@ -137,15 +149,19 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
         <div className="relative" ref={notifRef}>
           <button
             type="button"
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
+            onClick={() => {
+              const next = !notificationsOpen;
+              setNotificationsOpen(next);
+              if (next) loadBellNotifications();
+            }}
             className="p-2 text-ink-soft hover:text-ink rounded-xl hover:bg-cream-200 transition-colors relative cursor-pointer"
             aria-label="Notifications"
             aria-expanded={notificationsOpen}
           >
             <Bell className="w-4.5 h-4.5" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-accent text-[9px] font-bold text-ink flex items-center justify-center ring-2 ring-cream-50">
-                {unreadCount}
+              <span className="absolute top-1 right-1 min-w-3.5 h-3.5 px-0.5 rounded-full bg-accent text-[9px] font-bold text-ink flex items-center justify-center ring-2 ring-cream-50">
+                {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </button>
@@ -156,17 +172,47 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
               <div className="p-3.5 border-b border-cream-line/60 flex items-center justify-between bg-cream-100/60">
                 <span className="font-bold text-xs text-ink">Notifications</span>
                 <span className="text-[10px] font-semibold text-accent-text bg-accent-soft px-2 py-0.5 rounded-full">
-                  1 pending
+                  {notifications.length} recent
                 </span>
               </div>
               <div className="divide-y divide-cream-line/50 max-h-72 overflow-y-auto">
-                {notifications.map((n) => (
-                  <div key={n.id} className="p-3 hover:bg-cream-50 text-xs">
-                    <p className="font-bold text-ink text-[11px]">{n.title}</p>
-                    <p className="text-ink-muted text-[11px] mt-0.5">{n.message}</p>
-                    <span className="text-[9px] text-ink-muted/70 mt-1 block">{n.time}</span>
+                {notifications.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-ink-muted">
+                    No notifications yet.
                   </div>
-                ))}
+                ) : (
+                  notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={handleNotificationClick}
+                      className="w-full text-left p-3 hover:bg-cream-50 text-xs transition-colors cursor-pointer"
+                    >
+                      <p className="font-bold text-ink text-[11px] truncate">
+                        {n.heading}
+                      </p>
+                      <p className="text-ink-muted text-[11px] mt-0.5 line-clamp-2">
+                        {n.body}
+                      </p>
+                      <span className="text-[9px] text-ink-muted/70 mt-1 block">
+                        {timeAgo(n.createdAt)}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+              <div className="p-2.5 border-t border-cream-line/60 bg-cream-50/70">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotificationsOpen(false);
+                    navigate(ROUTES.NOTIFICATIONS);
+                  }}
+                  className="w-full py-1.5 px-3 rounded-xl text-[11px] font-bold text-accent-dark hover:bg-cream-100 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>View all notifications</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
               </div>
             </div>
           )}
