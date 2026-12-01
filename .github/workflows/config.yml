@@ -1,4 +1,4 @@
-```yaml
+
 name: Deploy CBSG Frontend to EC2
 
 on:
@@ -69,4 +69,3 @@ jobs:
             sudo systemctl reload nginx
             rm -rf /tmp/cbsg-dist
             echo "CBSG Frontend deployed successfully!"
-```
