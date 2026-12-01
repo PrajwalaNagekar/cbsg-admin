@@ -257,7 +257,7 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
                   {user?.name || APP_CONFIG.DEMO_STAFF_NAME}
                 </p>
                 <p className="text-[11px] text-ink-muted truncate">
-                  {user?.email || APP_CONFIG.DEMO_EMAIL}
+                  {user?.email || '—'}
                 </p>
                 <div className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-semibold text-mint-text bg-mint px-2 py-0.5 rounded-full border border-mint-line">
                   <Shield className="w-3 h-3" />

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, ShieldCheck } from 'lucide-react';
 import useAuth from '../hooks/useAuth';
 import { validateSignIn } from '../validation/auth.validation';
 import Button from '../../../components/common/Button';
@@ -13,8 +13,8 @@ export function SignInForm() {
   const { login } = useAuth();
 
   const [formData, setFormData] = useState({
-    email: APP_CONFIG.DEMO_EMAIL,
-    password: APP_CONFIG.DEMO_PASSWORD,
+    email: '',
+    password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
@@ -28,15 +28,6 @@ export function SignInForm() {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
     if (serverError) setServerError('');
-  };
-
-  const handleQuickFill = () => {
-    setFormData({
-      email: APP_CONFIG.DEMO_EMAIL,
-      password: APP_CONFIG.DEMO_PASSWORD,
-    });
-    setErrors({});
-    setServerError('');
   };
 
   const handleSubmit = async (e) => {
@@ -88,21 +79,6 @@ export function SignInForm() {
         <p className="mt-1.5 text-sm text-stone-500">
           Use your CBSG staff credentials.
         </p>
-      </div>
-
-      {/* Demo Credentials Quick-Fill Pill */}
-      <div className="mb-6 p-3 rounded-xl bg-amber-50/80 border border-amber-200/70 text-xs text-amber-900 flex items-center justify-between gap-2 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>Demo Staff: <strong className="font-semibold">{APP_CONFIG.DEMO_EMAIL}</strong></span>
-        </div>
-        <button
-          type="button"
-          onClick={handleQuickFill}
-          className="text-xs font-semibold text-amber-800 hover:text-amber-950 underline cursor-pointer shrink-0"
-        >
-          Autofill
-        </button>
       </div>
 
       {serverError && (
