@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutGrid,
   Users,
@@ -16,6 +16,7 @@ import {
   Clock,
   Settings as SettingsIcon,
   Bell,
+  Target,
   X,
 } from 'lucide-react';
 import Logo from '../common/Logo';
@@ -56,6 +57,7 @@ const MENU_GROUPS = [
     group: 'Team & Incentives',
     items: [
       { name: 'Team structure', icon: Network, path: ROUTES.TEAM_STRUCTURE },
+      { name: 'Add target', icon: Target, path: ROUTES.TARGETS },
       { name: 'Incentive ledger', icon: Receipt, path: ROUTES.INCENTIVE_LEDGER },
       { name: 'Payout management', icon: Banknote, path: ROUTES.PAYOUT_MANAGEMENT },
     ],
@@ -77,6 +79,8 @@ const MENU_GROUPS = [
     ],
   },
 ];
+
+let savedSidebarScrollTop = 0;
 
 export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
   const badges = useSidebarBadges();
@@ -112,6 +116,21 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
     );
   }, []);
 
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    if (savedSidebarScrollTop > 0) {
+      el.scrollTop = savedSidebarScrollTop;
+    } else {
+      const activeItem = el.querySelector('[aria-current="page"]');
+      activeItem?.scrollIntoView({ block: 'nearest' });
+      savedSidebarScrollTop = el.scrollTop;
+    }
+
+    updateScrollFades();
+  }, [updateScrollFades]);
+
   useEffect(() => {
     const frame = requestAnimationFrame(updateScrollFades);
     window.addEventListener('resize', updateScrollFades);
@@ -143,6 +162,20 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
       lastActiveEl.current?.focus?.();
     };
   }, [mobileOpen, setMobileOpen]);
+
+  const handleScroll = useCallback(() => {
+    if (scrollRef.current) {
+      savedSidebarScrollTop = scrollRef.current.scrollTop;
+    }
+    updateScrollFades();
+  }, [updateScrollFades]);
+
+  const handleNavigate = useCallback(() => {
+    if (scrollRef.current) {
+      savedSidebarScrollTop = scrollRef.current.scrollTop;
+    }
+    setMobileOpen(false);
+  }, [setMobileOpen]);
 
   const closeMobile = () => setMobileOpen(false);
 
@@ -192,7 +225,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
         >
           <div
             ref={scrollRef}
-            onScroll={updateScrollFades}
+            onScroll={handleScroll}
             className="sidebar-scroll flex-1 overflow-y-auto px-3 py-4 space-y-5 text-xs"
           >
             {groups.map((group) => (
@@ -200,7 +233,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
                 key={group.group}
                 group={group}
                 collapsed={collapsed}
-                onNavigate={closeMobile}
+                onNavigate={handleNavigate}
               />
             ))}
           </div>

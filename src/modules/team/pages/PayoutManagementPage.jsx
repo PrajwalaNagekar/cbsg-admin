@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { Filter, X } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import CustomSelect from '../../../components/common/CustomSelect';
+import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 import PayoutReviewModal from '../components/PayoutReviewModal';
 import { payoutsService } from '../services/payouts.service';
+
+const CATEGORY_OPTIONS = [
+  { value: 'All', label: 'All' },
+  { value: 'Customers', label: 'Customers' },
+  { value: 'EM', label: 'EM' },
+  { value: 'Team Leads', label: 'Team Leads' },
+];
 
 export function PayoutManagementPage() {
   const [payouts, setPayouts] = useState(() => payoutsService.getPayouts());
@@ -65,29 +74,23 @@ export function PayoutManagementPage() {
           </div>
         )}
 
-        {/* Filter Tabs: All, Customers, EM, Team Leads */}
+        {/* Filter Dropdown: All, Customers, EM, Team Leads */}
         <div className="flex items-center justify-end">
-          <div className="inline-flex p-1 bg-white border border-[#e8e2d5] rounded-xl text-xs shadow-2xs">
-            {['All', 'Customers', 'EM', 'Team Leads'].map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                  activeTab === tab
-                    ? 'bg-[#2c1b15] text-white font-semibold shadow-xs'
-                    : 'text-[#61554d] hover:text-[#2c1b15]'
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
+          <CustomSelect
+            variant="compact"
+            icon={Filter}
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="Filter payouts by category"
+            options={CATEGORY_OPTIONS}
+            align="right"
+            className="min-w-[152px]"
+          />
         </div>
 
         {/* Payouts Table (matching exact screenshot) */}
         <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
+          <SmoothTableContainer>
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#f0eae0] text-[10.5px] uppercase tracking-wider text-[#8f8278] font-bold">
@@ -179,7 +182,7 @@ export function PayoutManagementPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </SmoothTableContainer>
         </div>
 
         {/* Maker-Checker Payout Review Modal */}

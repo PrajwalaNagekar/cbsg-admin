@@ -80,7 +80,10 @@ export const deleteAccountService = {
     const { data } = await publicApi.delete('/customer/profile', {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    return data?.data;
+    return {
+      ...(data?.data || {}),
+      message: data?.message || 'Your account will be deleted in 48 hours',
+    };
   },
 };
 

@@ -4,6 +4,7 @@ import { Search, X, Eye, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { notify } from '../../../utils/notify';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import CustomSelect from '../../../components/common/CustomSelect';
 import DataTable from '../../../components/common/DataTable';
 import { customerService } from '../services/customer.service';
 import { ROUTES } from '../../../utils/constants';
@@ -227,18 +228,14 @@ export function CustomerRecordsPage() {
                 </button>
               )}
             </div>
-            <select
+            <CustomSelect
+              variant="header"
               value={selectedBranch}
-              onChange={(event) => setSelectedBranch(event.target.value)}
-              className="bg-white/10 text-xs font-medium text-white border border-white/20 rounded-full px-4 py-2 outline-none backdrop-blur-sm cursor-pointer [&>option]:text-[#2c1b15]"
-            >
-              <option value="All branches">All branches</option>
-              {branches.map((branch) => (
-                <option key={branch} value={branch}>
-                  {branch}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedBranch}
+              ariaLabel="Filter by branch"
+              options={['All branches', ...branches]}
+              className="min-w-[148px]"
+            />
           </>
         }
         className="mb-5"
@@ -253,49 +250,13 @@ export function CustomerRecordsPage() {
         </div>
       )}
 
-      {loading ? (
-        <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#f3efe6] bg-[#faf7f0] text-[10.5px] uppercase tracking-wider text-[#968a80]">
-                  {columns.map((col) => (
-                    <th key={col.key} className={`py-3.5 px-3 font-semibold ${col.headerClassName || ''} ${col.align === 'right' ? 'text-right' : ''}`}>
-                      {col.header}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f5f1e8]">
-                {Array.from({ length: 6 }).map((_, row) => (
-                  <tr key={row} className="animate-pulse">
-                    <td className="py-3.5 pl-5 pr-3">
-                      <div className="flex items-center gap-3">
-                        <div className="sk-skeleton h-8 w-8 rounded-full shrink-0" />
-                        <div className="space-y-1.5">
-                          <div className="sk-skeleton h-3 w-32 rounded-md" />
-                          <div className="sk-skeleton h-2.5 w-24 rounded-md" />
-                        </div>
-                      </div>
-                    </td>
-                    {columns.slice(1).map((col) => (
-                      <td key={col.key} className="py-3.5 px-3">
-                        <div className={`sk-skeleton rounded-md ${col.key === 'kyc' ? 'h-5 w-16 rounded-full' : col.key === 'actions' ? 'h-6 w-14 ml-auto rounded-lg' : 'h-3 w-20'}`} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <DataTable
-          columns={columns}
-          data={customers}
-          emptyMessage="No customers found."
-        />
-      )}
+      <DataTable
+        columns={columns}
+        data={customers}
+        loading={loading}
+        loadingMessage="Loading customers..."
+        emptyMessage="No customers found."
+      />
 
       {/* Pagination */}
       {!loading && pagination.total > 0 && (

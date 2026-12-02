@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, UserPlus, Check } from 'lucide-react';
+import CustomSelect from '../../../components/common/CustomSelect';
 
 export function CreateUserModal({ isOpen, onClose, onAddUser }) {
   const [formData, setFormData] = useState({
@@ -101,24 +102,20 @@ export function CreateUserModal({ isOpen, onClose, onAddUser }) {
                 <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
                   Assigned Role *
                 </label>
-                <select
+                <CustomSelect
+                  variant="surface"
                   value={formData.role}
-                  onChange={(e) => {
-                    const role = e.target.value;
+                  onChange={(role) => {
                     let access = '4 Read · 2 Write';
                     if (role === 'Sub-admin') access = '16 Read · 14 Write';
                     if (role === 'Branch Manager') access = '11 Read · 10 Write';
                     if (role === 'Finance') access = '9 Read · 7 Write';
                     setFormData({ ...formData, role, pageAccess: access });
                   }}
-                  className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] font-medium focus:outline-none focus:border-[#c88a29]"
-                >
-                  <option value="Verifier">Verifier</option>
-                  <option value="Approver">Approver</option>
-                  <option value="Branch Manager">Branch Manager</option>
-                  <option value="Finance">Finance</option>
-                  <option value="Sub-admin">Sub-admin</option>
-                </select>
+                  ariaLabel="Assigned Role"
+                  options={['Verifier', 'Approver', 'Branch Manager', 'Finance', 'Sub-admin']}
+                  className="w-full bg-white text-xs"
+                />
               </div>
 
               <div>

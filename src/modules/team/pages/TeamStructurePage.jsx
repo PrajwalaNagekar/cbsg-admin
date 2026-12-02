@@ -10,14 +10,13 @@ import {
   CheckCircle2,
   Undo2,
   Info,
-  Loader2,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import { LoadingState } from '../../../components/common/Loader';
 import OrgChartNode from '../components/OrgChartNode';
 import TeamTableView from '../components/TeamTableView';
 import AddMemberModal from '../components/AddMemberModal';
-import AddTargetModal from '../components/AddTargetModal';
 import MemberDetailModal from '../components/MemberDetailModal';
 import { INITIAL_ORG_DATA, mapTreeToOrgData, teamService } from '../services/team.service';
 import { api } from '../../../services/api';
@@ -32,7 +31,6 @@ export function TeamStructurePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isTargetModalOpen, setIsTargetModalOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
 
   // Drag and Drop States
@@ -292,16 +290,6 @@ export function TeamStructurePage() {
               <span className="hidden md:inline">Reset</span>
             </button>
 
-            {/* + Add Target Level Button */}
-            <button
-              type="button"
-              onClick={() => setIsTargetModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white/10 border border-white/20 text-white rounded-xl text-xs font-bold transition-colors backdrop-blur-sm cursor-pointer"
-            >
-              <Award className="w-3.5 h-3.5 text-[#f3e6d4]" />
-              <span>Add target</span>
-            </button>
-
             {/* + Add Member Button */}
             <button
               type="button"
@@ -318,9 +306,8 @@ export function TeamStructurePage() {
       <div className="space-y-6 max-w-7xl mx-auto pb-16">
 
         {loading ? (
-          <div className="flex items-center justify-center py-24 text-stone-500 gap-2">
-            <Loader2 className="w-5 h-5 animate-spin" />
-            <span className="text-sm">Loading team structure…</span>
+          <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs py-16">
+            <LoadingState label="Loading team structure..." />
           </div>
         ) : loadError ? (
           <div className="bg-white rounded-2xl border border-[#e8e2d5] p-12 text-center">
@@ -574,20 +561,16 @@ export function TeamStructurePage() {
           onAddMember={handleAddMember}
         />
 
-        {/* Add Target Level Modal */}
-        <AddTargetModal
-          isOpen={isTargetModalOpen}
-          onClose={() => setIsTargetModalOpen(false)}
-        />
-
         {/* Member Details Modal */}
         <MemberDetailModal
+          key={selectedMember?.id || 'none'}
           member={selectedMember}
           onClose={() => setSelectedMember(null)}
           allLeads={allCurrentLeads}
           onReassignExec={handleQuickMoveExec}
           onPromoteExec={handlePromoteToLead}
           onDemoteLead={handleQuickDemoteLead}
+          onUpdated={fetchTree}
         />
       </div>
     </DashboardLayout>

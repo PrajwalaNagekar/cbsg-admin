@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, UserCheck, Check } from 'lucide-react';
+import CustomSelect from '../../../components/common/CustomSelect';
 
 export function EditUserModal({ isOpen, onClose, user, onUpdateUser }) {
   const [formData, setFormData] = useState({
@@ -13,8 +14,7 @@ export function EditUserModal({ isOpen, onClose, user, onUpdateUser }) {
 
   if (!isOpen || !user) return null;
 
-  const handleRoleChange = (e) => {
-    const role = e.target.value;
+  const handleRoleChange = (role) => {
     let access = '4 Read · 2 Write';
     if (role === 'Sub-admin') access = '16 Read · 14 Write';
     if (role === 'Branch Manager') access = '11 Read · 10 Write';
@@ -99,17 +99,14 @@ export function EditUserModal({ isOpen, onClose, user, onUpdateUser }) {
                 <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
                   Assigned Role *
                 </label>
-                <select
+                <CustomSelect
+                  variant="surface"
                   value={formData.role}
                   onChange={handleRoleChange}
-                  className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] font-medium focus:outline-none focus:border-[#c88a29]"
-                >
-                  <option value="Sub-admin">Sub-admin</option>
-                  <option value="Branch Manager">Branch Manager</option>
-                  <option value="Verifier">Verifier</option>
-                  <option value="Approver">Approver</option>
-                  <option value="Finance">Finance</option>
-                </select>
+                  ariaLabel="Assigned Role"
+                  options={['Sub-admin', 'Branch Manager', 'Verifier', 'Approver', 'Finance']}
+                  className="w-full bg-white text-xs"
+                />
               </div>
 
               <div>
@@ -128,14 +125,14 @@ export function EditUserModal({ isOpen, onClose, user, onUpdateUser }) {
                 <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
                   Account Status
                 </label>
-                <select
+                <CustomSelect
+                  variant="surface"
                   value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] font-medium focus:outline-none focus:border-[#c88a29]"
-                >
-                  <option value="Active">Active</option>
-                  <option value="Disabled">Disabled</option>
-                </select>
+                  onChange={(status) => setFormData({ ...formData, status })}
+                  ariaLabel="Account Status"
+                  options={['Active', 'Disabled']}
+                  className="w-full bg-white text-xs"
+                />
               </div>
 
               <div className="pt-3 border-t border-[#f2ede4] flex items-center justify-end gap-2">

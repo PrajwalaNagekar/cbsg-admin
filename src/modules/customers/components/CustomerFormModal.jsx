@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X, UserPlus } from 'lucide-react';
+import CustomSelect from '../../../components/common/CustomSelect';
 
 const emptyForm = {
   name: '',
@@ -130,23 +131,23 @@ export function CustomerFormModal({
             />
           </label>
 
-          <label className="block font-semibold text-[#61554d]">
-            Executive *
-            <select
-              required
+          <div className="block font-semibold text-[#61554d]">
+            <span>Executive *</span>
+            <CustomSelect
+              variant="surface"
               value={form.agentId}
-              onChange={(event) => setForm({ ...form, agentId: event.target.value })}
-              className="mt-1 w-full px-3 py-2 border border-[#e8e2d5] rounded-xl text-[#2c1b15] outline-none focus:border-[#c88a29] bg-white"
-            >
-              <option value="">Select executive</option>
-              {agents.map((agent) => (
-                <option key={agent.id} value={agent.id}>
-                  {agent.name}
-                  {agent.employeeId ? ` · ${agent.employeeId}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => setForm({ ...form, agentId: val })}
+              ariaLabel="Executive"
+              options={[
+                { value: '', label: 'Select executive' },
+                ...agents.map((agent) => ({
+                  value: agent.id,
+                  label: `${agent.name}${agent.employeeId ? ` · ${agent.employeeId}` : ''}`,
+                })),
+              ]}
+              className="mt-1 w-full bg-white text-xs"
+            />
+          </div>
 
           <label className="block font-semibold text-[#61554d]">
             Photo

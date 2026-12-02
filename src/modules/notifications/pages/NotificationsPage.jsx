@@ -10,7 +10,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CreditCard,
-  Filter,
   Info,
   Loader2,
   RotateCcw,
@@ -23,6 +22,8 @@ import {
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import CustomSelect from '../../../components/common/CustomSelect';
+import { LoadingState } from '../../../components/common/Loader';
 import { notificationsService } from '../services/notifications.service';
 import { timeAgo } from '../../../utils/helpers';
 import { notify } from '../../../utils/notify';
@@ -163,10 +164,6 @@ export function NotificationsPage() {
     total: 0,
     totalPages: 0,
   });
-  const [meta, setMeta] = useState({
-    total: 0,
-    pushEnabled: false,
-  });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -263,7 +260,6 @@ export function NotificationsPage() {
         setPagination(
           res.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 }
         );
-        setMeta(res.meta || { total: 0, pushEnabled: false });
         setError('');
       } catch (err) {
         setError(err.message || 'Failed to load notifications.');
@@ -286,7 +282,6 @@ export function NotificationsPage() {
         setPagination(
           res.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 }
         );
-        setMeta(res.meta || { total: 0, pushEnabled: false });
         setError('');
       })
       .catch((err) => {
@@ -404,14 +399,132 @@ export function NotificationsPage() {
         subtitle="Manage in-app alerts, filter by audience, category, or date, and broadcast Firebase push notifications"
         actions={
           <>
+            {/* Search */}
+            <div className="relative w-full sm:w-56">
+              <Search className="w-3.5 h-3.5 text-white/55 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title or message..."
+                className="w-full bg-white/10 text-white placeholder:text-white/55 text-xs rounded-full border border-white/20 pl-9 pr-8 py-2 outline-none backdrop-blur-sm focus:border-white/40"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Audience filter */}
+            <CustomSelect
+              variant="header"
+              value={roleFilter}
+              onChange={(val) => {
+                setRoleFilter(val);
+                setPage(1);
+              }}
+              ariaLabel="Filter by audience"
+              options={AUDIENCE_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: opt.label,
+              }))}
+              className="min-w-[132px]"
+            />
+
+            {/* Type filter */}
+            <CustomSelect
+              variant="header"
+              value={typeFilter}
+              onChange={(val) => {
+                setTypeFilter(val);
+                setPage(1);
+              }}
+              ariaLabel="Filter by type"
+              options={TYPE_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: opt.label,
+              }))}
+              className="min-w-[116px]"
+            />
+
+            {/* Date filter */}
+            <CustomSelect
+              variant="header"
+              icon={Calendar}
+              value={datePreset}
+              onChange={(val) => {
+                setDatePreset(val);
+                setPage(1);
+              }}
+              ariaLabel="Filter by date range"
+              options={DATE_PRESETS}
+              className="min-w-[126px]"
+            />
+
+            {datePreset === 'custom' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="date"
+                  value={customFrom}
+                  onChange={(e) => {
+                    setCustomFrom(e.target.value);
+                    setPage(1);
+                  }}
+                  aria-label="From date"
+                  className="px-3 py-1.5 rounded-full border border-white/20 bg-white/10 text-xs text-white outline-none backdrop-blur-sm focus:border-white/40 [color-scheme:dark]"
+                />
+                <span className="text-[11px] text-white/65">to</span>
+                <input
+                  type="date"
+                  value={customTo}
+                  onChange={(e) => {
+                    setCustomTo(e.target.value);
+                    setPage(1);
+                  }}
+                  aria-label="To date"
+                  className="px-3 py-1.5 rounded-full border border-white/20 bg-white/10 text-xs text-white outline-none backdrop-blur-sm focus:border-white/40 [color-scheme:dark]"
+                />
+              </div>
+            )}
+
+            {/* Sort */}
+            <button
+              type="button"
+              onClick={() => {
+                setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'));
+                setPage(1);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors backdrop-blur-sm cursor-pointer"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#fbd398]" />
+              <span>{sortOrder === 'desc' ? 'Newest first' : 'Oldest first'}</span>
+            </button>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#fbd398] transition-colors backdrop-blur-sm cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Clear</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => fetchList({ isRefresh: true })}
               disabled={refreshing || loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-medium text-white hover:bg-white/20 transition-colors backdrop-blur-sm cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-white hover:bg-white/20 transition-colors backdrop-blur-sm cursor-pointer disabled:opacity-60"
             >
               <RotateCcw
-                className={`w-3 h-3 text-[#f3e6d4] ${refreshing ? 'animate-spin' : ''}`}
+                className={`w-3.5 h-3.5 text-[#f3e6d4] ${refreshing ? 'animate-spin' : ''}`}
               />
               <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
             </button>
@@ -419,14 +532,14 @@ export function NotificationsPage() {
             <button
               type="button"
               onClick={openComposeModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer"
             >
-              <Send className="w-3 h-3" />
+              <Send className="w-3.5 h-3.5" />
               <span>Send notification</span>
             </button>
           </>
         }
-        className="mb-6"
+        className="mb-5"
       />
 
       {/* Error banner */}
@@ -446,192 +559,10 @@ export function NotificationsPage() {
         </div>
       )}
 
-      {/* Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-        <div className="bg-white rounded-2xl border border-[#e8e2d5] p-4 shadow-2xs flex items-center gap-3">
-          <span className="w-10 h-10 rounded-xl bg-[#fef1db] text-[#9e6212] flex items-center justify-center shrink-0">
-            <Bell className="w-4.5 h-4.5" />
-          </span>
-          <div>
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#8a7e75]">
-              Total Notifications
-            </p>
-            <p className="text-xl font-extrabold text-[#2c1b15]">{meta.total}</p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#e8e2d5] p-4 shadow-2xs flex items-center gap-3">
-          <span
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              meta.pushEnabled
-                ? 'bg-[#e7f7ed] text-[#0f7642]'
-                : 'bg-[#f3efe6] text-[#6f6355]'
-            }`}
-          >
-            <Send className="w-4.5 h-4.5" />
-          </span>
-          <div>
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#8a7e75]">
-              FCM Push Engine
-            </p>
-            <p className="text-sm font-extrabold text-[#2c1b15]">
-              {meta.pushEnabled ? 'Connected' : 'Disabled'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="bg-white rounded-2xl border border-[#e8e2d5] p-4 mb-5 shadow-2xs space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8a7e75]">
-              <Filter className="w-3.5 h-3.5 text-[#9e6212]" />
-              Filter Notifications
-            </span>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-[#e8e2d5] bg-[#faf7f0] hover:bg-[#f3efe6] text-[11px] font-semibold text-[#9e6212] transition-colors cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-                <span>Clear filters</span>
-              </button>
-            )}
-          </div>
-
-          {/* Search Input */}
-          <div className="relative flex-1 lg:max-w-xs">
-            <Search className="w-3.5 h-3.5 text-[#8a7e75] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search title or message..."
-              className="w-full pl-8 pr-8 py-2 rounded-xl border border-[#e8e2d5] bg-[#faf7f0] text-xs text-[#2c1b15] outline-none focus:bg-white focus:border-[#c88a29]"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8a7e75] hover:text-[#2c1b15] cursor-pointer"
-                aria-label="Clear search"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Filter Controls Row: Audience, Type, Date Range, Sort */}
-        <div className="pt-3 border-t border-[#f3efe6] flex flex-wrap items-center gap-2.5">
-          <select
-            value={roleFilter}
-            onChange={(e) => {
-              setRoleFilter(e.target.value);
-              setPage(1);
-            }}
-            aria-label="Filter by audience"
-            className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] bg-[#faf7f0] text-xs font-medium text-[#2c1b15] outline-none focus:border-[#c88a29]"
-          >
-            {AUDIENCE_OPTIONS.map((opt) => (
-              <option key={opt.value || 'all-roles'} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={typeFilter}
-            onChange={(e) => {
-              setTypeFilter(e.target.value);
-              setPage(1);
-            }}
-            aria-label="Filter by type"
-            className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] bg-[#faf7f0] text-xs font-medium text-[#2c1b15] outline-none focus:border-[#c88a29]"
-          >
-            {TYPE_OPTIONS.map((opt) => (
-              <option key={opt.value || 'all-types'} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-[#e8e2d5] bg-[#faf7f0]">
-            <Calendar className="w-3.5 h-3.5 text-[#8a7e75]" />
-            <select
-              value={datePreset}
-              onChange={(e) => {
-                setDatePreset(e.target.value);
-                setPage(1);
-              }}
-              aria-label="Filter by date range"
-              className="bg-transparent text-xs font-medium text-[#2c1b15] outline-none py-0.5"
-            >
-              {DATE_PRESETS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {datePreset === 'custom' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="date"
-                value={customFrom}
-                onChange={(e) => {
-                  setCustomFrom(e.target.value);
-                  setPage(1);
-                }}
-                aria-label="From date"
-                className="px-2.5 py-1.5 rounded-xl border border-[#e8e2d5] bg-[#faf7f0] text-xs text-[#2c1b15] outline-none focus:border-[#c88a29]"
-              />
-              <span className="text-[11px] text-[#8a7e75]">to</span>
-              <input
-                type="date"
-                value={customTo}
-                onChange={(e) => {
-                  setCustomTo(e.target.value);
-                  setPage(1);
-                }}
-                aria-label="To date"
-                className="px-2.5 py-1.5 rounded-xl border border-[#e8e2d5] bg-[#faf7f0] text-xs text-[#2c1b15] outline-none focus:border-[#c88a29]"
-              />
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'));
-              setPage(1);
-            }}
-            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e8e2d5] bg-[#faf7f0] hover:bg-[#f3efe6] text-xs font-semibold text-[#2c1b15] transition-colors cursor-pointer"
-          >
-            <ArrowUpDown className="w-3.5 h-3.5 text-[#9e6212]" />
-            <span>{sortOrder === 'desc' ? 'Newest first' : 'Oldest first'}</span>
-          </button>
-        </div>
-      </div>
-
       {/* Notifications List Card */}
       <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs overflow-hidden">
         {loading ? (
-          <div className="divide-y divide-[#f3efe6]">
-            {Array.from({ length: 5 }).map((_, idx) => (
-              <div key={idx} className="p-5 flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-[#f3efe6] animate-pulse shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-48 rounded bg-[#f3efe6] animate-pulse" />
-                  <div className="h-3 w-full max-w-lg rounded bg-[#f3efe6] animate-pulse" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <LoadingState className="py-16" label="Loading notifications..." />
         ) : notifications.length === 0 ? (
           <div className="py-16 px-6 text-center space-y-2">
             <div className="w-12 h-12 rounded-2xl bg-[#faf7f0] border border-[#e8e2d5] text-[#9e6212] flex items-center justify-center mx-auto">
@@ -794,44 +725,44 @@ export function NotificationsPage() {
                   <label className="block font-bold text-[#2c1b15] mb-1">
                     Target Audience
                   </label>
-                  <select
+                  <CustomSelect
+                    variant="surface"
                     value={composeForm.audience}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setComposeForm((prev) => ({
                         ...prev,
-                        audience: e.target.value,
+                        audience: val,
                         accountId: '',
                       }))
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#ded8cb] bg-[#faf7f0] text-[#2c1b15] outline-none focus:border-[#c88a29]"
-                  >
-                    <option value="USER">All Customers</option>
-                    <option value="MANAGER">All Executive Managers</option>
-                    <option value="TEAM_LEAD">All Team Leads</option>
-                    <option value="STAFF">All Field Staff</option>
-                    <option value="ADMIN">Admins</option>
-                    <option value="SINGLE">Specific User / Agent</option>
-                    <option value="TOPIC">FCM Topic</option>
-                  </select>
+                    ariaLabel="Target Audience"
+                    options={[
+                      { value: 'USER', label: 'All Customers' },
+                      { value: 'MANAGER', label: 'All Executive Managers' },
+                      { value: 'TEAM_LEAD', label: 'All Team Leads' },
+                      { value: 'STAFF', label: 'All Field Staff' },
+                      { value: 'ADMIN', label: 'Admins' },
+                      { value: 'SINGLE', label: 'Specific User / Agent' },
+                      { value: 'TOPIC', label: 'FCM Topic' },
+                    ]}
+                    className="w-full py-2.5 text-xs"
+                  />
                 </div>
 
                 <div>
                   <label className="block font-bold text-[#2c1b15] mb-1">
                     Category
                   </label>
-                  <select
+                  <CustomSelect
+                    variant="surface"
                     value={composeForm.type}
-                    onChange={(e) =>
-                      setComposeForm((prev) => ({ ...prev, type: e.target.value }))
+                    onChange={(val) =>
+                      setComposeForm((prev) => ({ ...prev, type: val }))
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#ded8cb] bg-[#faf7f0] text-[#2c1b15] outline-none focus:border-[#c88a29]"
-                  >
-                    {TYPE_OPTIONS.filter((t) => t.value).map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    ariaLabel="Category"
+                    options={TYPE_OPTIONS.filter((t) => t.value)}
+                    className="w-full py-2.5 text-xs"
+                  />
                 </div>
               </div>
 
@@ -841,49 +772,51 @@ export function NotificationsPage() {
                     <label className="block font-bold text-[#2c1b15] mb-1">
                       Account Type
                     </label>
-                    <select
+                    <CustomSelect
+                      variant="surface"
                       value={composeForm.accountModel}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setComposeForm((prev) => ({
                           ...prev,
-                          accountModel: e.target.value,
+                          accountModel: val,
                           accountId: '',
                         }))
                       }
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#ded8cb] bg-[#faf7f0] text-[#2c1b15] outline-none focus:border-[#c88a29]"
-                    >
-                      <option value="Customer">Customer</option>
-                      <option value="Agent">Agent</option>
-                    </select>
+                      ariaLabel="Account Type"
+                      options={['Customer', 'Agent']}
+                      className="w-full py-2.5 text-xs"
+                    />
                   </div>
 
                   <div>
                     <label className="block font-bold text-[#2c1b15] mb-1">
                       Select {composeForm.accountModel}
                     </label>
-                    <select
+                    <CustomSelect
+                      variant="surface"
                       value={composeForm.accountId}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setComposeForm((prev) => ({
                           ...prev,
-                          accountId: e.target.value,
+                          accountId: val,
                         }))
                       }
                       disabled={targetsLoading}
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#ded8cb] bg-[#faf7f0] text-[#2c1b15] outline-none focus:border-[#c88a29]"
-                    >
-                      <option value="">
-                        {targetsLoading ? 'Loading...' : 'Choose recipient'}
-                      </option>
-                      {(composeForm.accountModel === 'Customer'
-                        ? customers
-                        : agents
-                      ).map((person) => (
-                        <option key={person.id || person._id} value={person.id || person._id}>
-                          {person.name} ({person.phone})
-                        </option>
-                      ))}
-                    </select>
+                      ariaLabel={`Select ${composeForm.accountModel}`}
+                      options={[
+                        {
+                          value: '',
+                          label: targetsLoading ? 'Loading...' : 'Choose recipient',
+                        },
+                        ...(composeForm.accountModel === 'Customer' ? customers : agents).map(
+                          (person) => ({
+                            value: person.id || person._id,
+                            label: `${person.name} (${person.phone})`,
+                          }),
+                        ),
+                      ]}
+                      className="w-full py-2.5 text-xs"
+                    />
                   </div>
                 </div>
               )}

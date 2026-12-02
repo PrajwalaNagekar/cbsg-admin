@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 import { Search } from 'lucide-react';
 import { auditService } from '../services/audit.service';
 
@@ -45,7 +46,7 @@ export function AuditLogPage() {
 
         {/* Audit Log Table */}
         <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
+          <SmoothTableContainer>
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[#f2ede4] text-[10.5px] font-semibold text-[#8f8278] uppercase tracking-wider">
@@ -105,7 +106,7 @@ export function AuditLogPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </SmoothTableContainer>
         </div>
       </div>
     </DashboardLayout>

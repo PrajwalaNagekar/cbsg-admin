@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import CustomSelect from '../../../components/common/CustomSelect';
+import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 import MonthEndCloseModal from '../components/MonthEndCloseModal';
 import {
   BENEFICIARIES_LIST,
@@ -86,20 +88,14 @@ export function IncentiveLedgerPage() {
 
         {/* Beneficiary filter + month-end close */}
         <div className="flex items-center justify-end gap-3">
-          <div className="relative">
-              <select
-                value={selectedBeneficiary}
-                onChange={(e) => setSelectedBeneficiary(e.target.value)}
-                className="appearance-none bg-white border border-[#e8e2d5] rounded-xl pl-3.5 pr-8 py-1.5 text-xs text-[#2c1b15] font-medium shadow-2xs focus:outline-none cursor-pointer"
-              >
-                {BENEFICIARIES_LIST.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8f8278] pointer-events-none" />
-            </div>
+          <CustomSelect
+            variant="surface"
+            value={selectedBeneficiary}
+            onChange={setSelectedBeneficiary}
+            ariaLabel="Filter by beneficiary"
+            options={BENEFICIARIES_LIST}
+            className="bg-white text-xs py-1.5 shadow-2xs min-w-[144px]"
+          />
 
             {/* Run Month-End Close Button */}
             <button
@@ -148,7 +144,7 @@ export function IncentiveLedgerPage() {
 
         {/* Incentive Ledger Table (directly below cards matching screenshot) */}
         <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
+          <SmoothTableContainer>
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#f0eae0] text-[10.5px] uppercase tracking-wider text-[#8f8278] font-bold">
@@ -208,7 +204,7 @@ export function IncentiveLedgerPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </SmoothTableContainer>
         </div>
 
         {/* Month-End Close Modal */}

@@ -60,6 +60,7 @@ export function DeleteAccountForm() {
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [otpId, setOtpId] = useState('');
   const [customerSession, setCustomerSession] = useState(null);
+  const [deletionResult, setDeletionResult] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -74,6 +75,7 @@ export function DeleteAccountForm() {
     setOtpDigits(['', '', '', '', '', '']);
     setOtpId('');
     setCustomerSession(null);
+    setDeletionResult(null);
     setConfirmed(false);
     setError('');
     setInfo('');
@@ -186,7 +188,10 @@ export function DeleteAccountForm() {
 
     try {
       setLoading(true);
-      await deleteAccountService.deleteCustomerAccount(customerSession.accessToken);
+      const result = await deleteAccountService.deleteCustomerAccount(
+        customerSession.accessToken
+      );
+      setDeletionResult(result);
       setStep('deleted');
     } catch (err) {
       setError(err.message || 'Failed to delete account.');
@@ -551,7 +556,7 @@ export function DeleteAccountForm() {
               <div className="flex items-start gap-2 text-[11px] text-[#991b1b] leading-snug">
                 <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#b91c1c]" />
                 <span>
-                  <strong>Permanent deletion:</strong> Removes profile, KYC record, uploaded documents (photo, Aadhaar, PAN), interest record, and login OTPs.
+                  <strong>Deletion request:</strong> Your account will be scheduled for deletion and automatically deactivated after 48 hours.
                 </span>
               </div>
 
@@ -563,7 +568,7 @@ export function DeleteAccountForm() {
                   className="accent-[#b91c1c] rounded cursor-pointer"
                 />
                 <span>
-                  Confirm permanent deletion for{' '}
+                  Confirm account deletion for{' '}
                   <strong>{profile.name || `+91 ${phone}`}</strong>
                 </span>
               </label>
@@ -581,7 +586,7 @@ export function DeleteAccountForm() {
                 ) : (
                   <Trash2 className="w-3.5 h-3.5" />
                 )}
-                <span>{loading ? 'Deleting...' : 'Delete Account Permanently'}</span>
+                <span>{loading ? 'Submitting...' : 'Delete Account'}</span>
               </button>
 
               <button
@@ -596,18 +601,25 @@ export function DeleteAccountForm() {
           </div>
         )}
 
-        {/* STEP 4: DELETED CONFIRMATION */}
+        {/* STEP 4: SCHEDULED DELETION CONFIRMATION */}
         {step === 'deleted' && (
           <div className="rounded-2xl bg-[#e7f7ed] border border-[#bfe6cd] p-5 text-center space-y-2.5">
             <div className="w-11 h-11 mx-auto rounded-2xl bg-[#0f7642] text-white flex items-center justify-center shadow-xs">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <h2 className="text-base font-bold text-[#0f7642]">
-              Account Deleted Successfully
+              {deletionResult?.message || 'Your account will be deleted in 48 hours'}
             </h2>
             <p className="text-xs text-[#14532d] max-w-md mx-auto leading-relaxed">
-              The customer account for <strong>{profile.name || `+91 ${phone}`}</strong> (+91{' '}
-              {profile.phone || phone}) has been permanently deleted.
+              The deletion request for <strong>{profile.name || `+91 ${phone}`}</strong> (+91{' '}
+              {profile.phone || phone}) has been submitted. Your account will be deleted in 48 hours
+              {deletionResult?.deactivateAt
+                ? ` (scheduled for ${new Date(deletionResult.deactivateAt).toLocaleString('en-IN', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                    timeZone: 'Asia/Kolkata',
+                  })})`
+                : ''}.
             </p>
             <div className="pt-1">
               <button

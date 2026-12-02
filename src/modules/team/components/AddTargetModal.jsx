@@ -2,27 +2,54 @@ import React, { useState } from 'react';
 import { X, Target, Check } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { targetsService } from '../services/targets.service';
+import CustomSelect from '../../../components/common/CustomSelect';
 
 const ROLE_OPTIONS = [
-  { value: 'TEAM_LEAD', label: 'Team Lead' },
   { value: 'EXECUTIVE_MANAGER', label: 'Executive Manager' },
+  { value: 'TEAM_LEAD', label: 'Team Lead' },
 ];
 
-const initialForm = {
-  name: '',
-  levelNo: '',
-  role: 'TEAM_LEAD',
-  amount: '',
-  customer: '',
-  prize: '',
-  isActive: true,
+const buildInitialForm = (target, defaultRole = 'EXECUTIVE_MANAGER') => {
+  if (target) {
+    return {
+      name: target.name || '',
+      levelNo: target.levelNo || '',
+      role:
+        target.role === 'TEAM_LEAD' ? 'TEAM_LEAD' : 'EXECUTIVE_MANAGER',
+      amount: target.amount ?? '',
+      customer: target.customer ?? '',
+      managerCount: target.managerCount ?? '',
+      prize: target.prize || '',
+      isActive: target.isActive !== false,
+    };
+  }
+
+  return {
+    name: '',
+    levelNo: '',
+    role: defaultRole === 'TEAM_LEAD' ? 'TEAM_LEAD' : 'EXECUTIVE_MANAGER',
+    amount: '',
+    customer: '',
+    managerCount: '',
+    prize: '',
+    isActive: true,
+  };
 };
 
-export function AddTargetModal({ isOpen, onClose, onCreated }) {
-  const [form, setForm] = useState(initialForm);
+export function AddTargetModal({
+  isOpen,
+  onClose,
+  onCreated,
+  target = null,
+  defaultRole = 'EXECUTIVE_MANAGER',
+}) {
+  const [form, setForm] = useState(() => buildInitialForm(target, defaultRole));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
+
+  const isEdit = Boolean(target?.id);
+  const isTeamLead = form.role === 'TEAM_LEAD';
 
   const set = (key) => (e) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
@@ -40,12 +67,18 @@ export function AddTargetModal({ isOpen, onClose, onCreated }) {
       isActive: form.isActive,
     };
 
+    if (isTeamLead) {
+      payload.managerCount = Number(form.managerCount);
+    }
+
     if (
       !payload.name ||
       !payload.levelNo ||
       !payload.prize ||
       Number.isNaN(payload.amount) ||
-      Number.isNaN(payload.customer)
+      Number.isNaN(payload.customer) ||
+      (isTeamLead &&
+        (form.managerCount === '' || Number.isNaN(payload.managerCount)))
     ) {
       toast.error('Please fill all required fields.');
       return;
@@ -53,13 +86,21 @@ export function AddTargetModal({ isOpen, onClose, onCreated }) {
 
     setIsSubmitting(true);
     try {
-      const created = await targetsService.createTarget(payload);
-      toast.success('Target level created successfully.');
-      onCreated?.(created);
-      setForm(initialForm);
+      const saved = isEdit
+        ? await targetsService.updateTarget(target.id, payload)
+        : await targetsService.createTarget(payload);
+      toast.success(
+        isEdit
+          ? 'Target level updated successfully.'
+          : 'Target level created successfully.'
+      );
+      onCreated?.(saved);
       onClose();
     } catch (err) {
-      toast.error(err.message || 'Failed to create target.');
+      toast.error(
+        err.message ||
+          (isEdit ? 'Failed to update target.' : 'Failed to create target.')
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -79,9 +120,13 @@ export function AddTargetModal({ isOpen, onClose, onCreated }) {
               <Target className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[#2c1b15]">Add target level</h3>
+              <h3 className="text-sm font-bold text-[#2c1b15]">
+                {isEdit ? 'Edit target level' : 'Add target level'}
+              </h3>
               <p className="text-[11px] text-[#8f8278]">
-                Define a new incentive target slab for agents
+                {isEdit
+                  ? 'Update target criteria and incentive prize'
+                  : 'Define a new incentive target slab for agents'}
               </p>
             </div>
           </div>
@@ -125,21 +170,22 @@ export function AddTargetModal({ isOpen, onClose, onCreated }) {
           {/* Role */}
           <div>
             <label className={labelCls}>Role *</label>
-            <select
+            <CustomSelect
+              variant="surface"
               value={form.role}
-              onChange={set('role')}
-              className={`${inputCls} cursor-pointer`}
-            >
-              {ROLE_OPTIONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setForm((prev) => ({ ...prev, role: val }))}
+              ariaLabel="Role"
+              options={ROLE_OPTIONS}
+              className="w-full bg-white text-xs"
+            />
           </div>
 
-          {/* Amount + Customer Target */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Amount + Customer Target (+ Manager Count for Team Lead) */}
+          <div
+            className={`grid gap-3 ${
+              isTeamLead ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
             <div>
               <label className={labelCls}>Amount Target (₹) *</label>
               <input
@@ -164,6 +210,20 @@ export function AddTargetModal({ isOpen, onClose, onCreated }) {
                 className={inputCls}
               />
             </div>
+            {isTeamLead && (
+              <div>
+                <label className={labelCls}>Manager Count *</label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  placeholder="5"
+                  value={form.managerCount}
+                  onChange={set('managerCount')}
+                  className={inputCls}
+                />
+              </div>
+            )}
           </div>
 
           {/* Prize */}
@@ -206,10 +266,12 @@ export function AddTargetModal({ isOpen, onClose, onCreated }) {
               disabled={isSubmitting}
               className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#2c1b15] hover:bg-[#432b22] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-60"
             >
-              {isSubmitting ? 'Creating…' : (
+              {isSubmitting ? (
+                isEdit ? 'Saving…' : 'Creating…'
+              ) : (
                 <>
                   <Check className="w-3.5 h-3.5" />
-                  Create Target
+                  {isEdit ? 'Save Changes' : 'Create Target'}
                 </>
               )}
             </button>

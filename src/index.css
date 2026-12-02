@@ -24,12 +24,89 @@
   --color-mint-line: #bfe6cd;
 }
 
+.Toastify__toast-container {
+  padding: 12px;
+}
+
 .Toastify__toast {
-  border-radius: 14px;
-  font-size: 13px;
-  font-family: inherit;
-  min-height: 48px;
-  box-shadow: 0 14px 32px rgba(36, 24, 20, 0.18);
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  font-family: var(--font-sans);
+  min-height: 52px;
+  color: #2c1b15;
+  background: #fffdf9;
+  border: 1px solid #e8e2d5;
+  border-left-width: 4px;
+  box-shadow:
+    0 4px 12px rgba(44, 27, 21, 0.08),
+    0 18px 36px -12px rgba(44, 27, 21, 0.22);
+}
+
+.Toastify__toast--success {
+  background: linear-gradient(135deg, #ffffff 0%, #f1fbf5 100%);
+  border-color: #bfe6cd;
+  border-left-color: #0f7642;
+  color: #163d28;
+}
+
+.Toastify__toast--error {
+  background: linear-gradient(135deg, #ffffff 0%, #fff4f4 100%);
+  border-color: #fecaca;
+  border-left-color: #b91c1c;
+  color: #6b1414;
+}
+
+.Toastify__toast--warning {
+  background: linear-gradient(135deg, #ffffff 0%, #fef7e8 100%);
+  border-color: #fbd398;
+  border-left-color: #c88a29;
+  color: #5d3808;
+}
+
+.Toastify__toast--info {
+  background: linear-gradient(135deg, #ffffff 0%, #f6f2e9 100%);
+  border-color: #dfd6c4;
+  border-left-color: #2c1b15;
+  color: #2c1b15;
+}
+
+.Toastify__toast-icon {
+  width: 20px;
+  margin-inline-end: 10px;
+}
+
+.Toastify__close-button {
+  color: #8a7e75;
+  opacity: 0.75;
+  align-self: center;
+}
+
+.Toastify__close-button:hover {
+  color: #2c1b15;
+  opacity: 1;
+}
+
+.Toastify__progress-bar {
+  height: 3px;
+}
+
+.Toastify__progress-bar--success {
+  background: #0f7642;
+}
+
+.Toastify__progress-bar--error {
+  background: #b91c1c;
+}
+
+.Toastify__progress-bar--warning {
+  background: #c88a29;
+}
+
+.Toastify__progress-bar--info {
+  background: #2c1b15;
 }
 
 @layer base {
@@ -328,6 +405,28 @@
 
 @media (prefers-reduced-motion: reduce) {
   .collection-chart-reveal {
+    animation: none;
+  }
+}
+
+/* Smooth fade + settle for table rows when loading completes */
+.table-body-reveal {
+  animation: tableBodyReveal 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tableBodyReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-body-reveal {
     animation: none;
   }
 }

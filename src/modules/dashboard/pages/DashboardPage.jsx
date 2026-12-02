@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import { LoadingState } from '../../../components/common/Loader';
+import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 import CollectionTrendsChart from '../components/CollectionTrendsChart';
 import {
   dashboardService,
@@ -401,7 +403,7 @@ export function DashboardPage() {
             </div>
 
             {/* Transactions Table */}
-            <div className="overflow-x-auto">
+            <SmoothTableContainer>
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-[#f3efe6] text-[10.5px] uppercase tracking-wider text-[#968a80]">
@@ -413,15 +415,16 @@ export function DashboardPage() {
                     <th className="pb-2 font-semibold text-right">STATUS</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f5f1e8]">
+                <tbody
+                  key={loading ? 'loading' : 'loaded'}
+                  className={`divide-y divide-[#f5f1e8] ${!loading ? 'table-body-reveal' : ''}`}
+                >
                   {loading ? (
-                    Array.from({ length: 4 }).map((_, idx) => (
-                      <tr key={idx}>
-                        <td colSpan={6} className="py-3">
-                          <div className="h-4 w-full rounded bg-[#f3efe6] animate-pulse" />
-                        </td>
-                      </tr>
-                    ))
+                    <tr>
+                      <td colSpan={6} className="py-8">
+                        <LoadingState size="sm" label="Loading transactions..." />
+                      </td>
+                    </tr>
                   ) : data.liveTransactions.length === 0 ? (
                     <tr>
                       <td
@@ -467,7 +470,7 @@ export function DashboardPage() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </SmoothTableContainer>
           </div>
         </div>
 
@@ -480,7 +483,7 @@ export function DashboardPage() {
             </h4>
 
             {/* Executives Table */}
-            <div className="overflow-x-auto">
+            <SmoothTableContainer>
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-[#f3efe6] text-[10.5px] uppercase tracking-wider text-[#968a80]">
@@ -491,15 +494,16 @@ export function DashboardPage() {
                     <th className="pb-2 font-semibold text-right">TREND</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f5f1e8]">
+                <tbody
+                  key={loading ? 'loading' : 'loaded'}
+                  className={`divide-y divide-[#f5f1e8] ${!loading ? 'table-body-reveal' : ''}`}
+                >
                   {loading ? (
-                    Array.from({ length: 3 }).map((_, idx) => (
-                      <tr key={idx}>
-                        <td colSpan={5} className="py-3">
-                          <div className="h-5 w-full rounded bg-[#f3efe6] animate-pulse" />
-                        </td>
-                      </tr>
-                    ))
+                    <tr>
+                      <td colSpan={5} className="py-8">
+                        <LoadingState size="sm" label="Loading executives..." />
+                      </td>
+                    </tr>
                   ) : data.topExecutives.length === 0 ? (
                     <tr>
                       <td
@@ -568,7 +572,7 @@ export function DashboardPage() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </SmoothTableContainer>
           </div>
         </div>
       </div>

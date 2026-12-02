@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Search, ChevronDown, Upload, X } from 'lucide-react';
+import { Search, Upload, X } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
+import CustomSelect from '../../../components/common/CustomSelect';
 import TransactionDetailModal from '../components/TransactionDetailModal';
 import { transactionsService } from '../services/transactions.service';
 
@@ -163,34 +164,35 @@ export function TransactionLogsPage() {
             {/* Filter Dropdowns */}
             <div className="flex items-center gap-2">
               {/* Status Filter */}
-              <div className="relative">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="appearance-none bg-white border border-[#e8e2d5] rounded-xl pl-3 pr-7 py-1.5 text-xs text-[#2c1b15] font-medium focus:outline-none cursor-pointer"
-                >
-                  <option value="All">All status</option>
-                  <option value="Success">Success</option>
-                  <option value="Pending">Pending</option>
-                  <option value="Failed">Failed</option>
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 text-[#8f8278] pointer-events-none" />
-              </div>
+              <CustomSelect
+                variant="surface"
+                value={statusFilter}
+                onChange={setStatusFilter}
+                ariaLabel="Filter by status"
+                options={[
+                  { value: 'All', label: 'All status' },
+                  { value: 'Success', label: 'Success' },
+                  { value: 'Pending', label: 'Pending' },
+                  { value: 'Failed', label: 'Failed' },
+                ]}
+                className="bg-white text-xs py-1.5"
+              />
 
               {/* Type Filter */}
-              <div className="relative">
-                <select
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                  className="appearance-none bg-white border border-[#e8e2d5] rounded-xl pl-3 pr-7 py-1.5 text-xs text-[#2c1b15] font-medium focus:outline-none cursor-pointer"
-                >
-                  <option value="All">All types</option>
-                  <option value="Deposit">Deposit</option>
-                  <option value="Settlement">Settlement</option>
-                  <option value="Withdrawal">Withdrawal</option>
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 text-[#8f8278] pointer-events-none" />
-              </div>
+              <CustomSelect
+                variant="surface"
+                value={typeFilter}
+                onChange={setTypeFilter}
+                ariaLabel="Filter by type"
+                options={[
+                  { value: 'All', label: 'All types' },
+                  { value: 'Deposit', label: 'Deposit' },
+                  { value: 'Settlement', label: 'Settlement' },
+                  { value: 'Withdrawal', label: 'Withdrawal' },
+                ]}
+                align="right"
+                className="bg-white text-xs py-1.5"
+              />
             </div>
           </div>
 

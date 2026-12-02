@@ -6,6 +6,11 @@ export const branchesService = {
     return data?.data || [];
   },
 
+  async getBranchById(id) {
+    const { data } = await api.get(`/admin/branches/${id}`);
+    return data?.data;
+  },
+
   async createBranch(payload) {
     const { data } = await api.post('/admin/branches', payload);
     return data?.data;
@@ -16,8 +21,16 @@ export const branchesService = {
     return data?.data;
   },
 
-  async deleteBranch(id) {
-    await api.delete(`/admin/branches/${id}`);
+  async transferBranchStaff(id, targetBranchId) {
+    const { data } = await api.post(`/admin/branches/${id}/transfer`, {
+      targetBranchId,
+    });
+    return data?.data;
+  },
+
+  async deleteBranch(id, targetBranchId = null) {
+    const config = targetBranchId ? { data: { targetBranchId } } : undefined;
+    await api.delete(`/admin/branches/${id}`, config);
   },
 };
 

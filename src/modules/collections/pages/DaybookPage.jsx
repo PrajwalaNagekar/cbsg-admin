@@ -1,13 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import {
   Download,
-  ChevronDown,
   BookOpen,
   CheckCircle2,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
+import CustomSelect from '../../../components/common/CustomSelect';
 import {
   daybookSummary,
   todayDaybookEntries,
@@ -226,36 +226,28 @@ export function DaybookPage() {
 
       {/* 4. Filter Dropdowns */}
       <div className="mb-4 flex items-center gap-3">
-        {/* All customers dropdown */}
-        <div className="relative">
-          <select
-            value={selectedCustomer}
-            onChange={(e) => setSelectedCustomer(e.target.value)}
-            className="appearance-none bg-white text-xs font-semibold text-[#2c1b15] border border-[#ded8cb] rounded-full pl-3.5 pr-8 py-2 shadow-2xs outline-none cursor-pointer hover:border-[#c8bfb0] transition-colors"
-          >
-            {customerOptions.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="w-3.5 h-3.5 text-[#8c8076] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+        <CustomSelect
+          variant="compact"
+          value={selectedCustomer}
+          onChange={setSelectedCustomer}
+          ariaLabel="Filter by customer"
+          options={customerOptions}
+          className="py-2 min-w-[144px]"
+        />
 
-        {/* All modes dropdown */}
-        <div className="relative">
-          <select
-            value={selectedMode}
-            onChange={(e) => setSelectedMode(e.target.value)}
-            className="appearance-none bg-white text-xs font-semibold text-[#2c1b15] border border-[#ded8cb] rounded-full pl-3.5 pr-8 py-2 shadow-2xs outline-none cursor-pointer hover:border-[#c8bfb0] transition-colors"
-          >
-            <option value="All modes">All modes</option>
-            <option value="UPI">UPI</option>
-            <option value="Bank">Bank Transfer</option>
-            <option value="Cash">Cash</option>
-          </select>
-          <ChevronDown className="w-3.5 h-3.5 text-[#8c8076] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+        <CustomSelect
+          variant="compact"
+          value={selectedMode}
+          onChange={setSelectedMode}
+          ariaLabel="Filter by payment mode"
+          options={[
+            { value: 'All modes', label: 'All modes' },
+            { value: 'UPI', label: 'UPI' },
+            { value: 'Bank', label: 'Bank Transfer' },
+            { value: 'Cash', label: 'Cash' },
+          ]}
+          className="py-2 min-w-[136px]"
+        />
       </div>
 
       {/* 5. Today's Daybook Table (Empty State) */}

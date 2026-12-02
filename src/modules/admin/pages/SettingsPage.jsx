@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import CustomSelect from '../../../components/common/CustomSelect';
 import { X, Check } from 'lucide-react';
 
 export function SettingsPage() {
@@ -199,18 +200,21 @@ export function SettingsPage() {
                 <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
                   Password reset for
                 </label>
-                <select
+                <CustomSelect
+                  variant="surface"
                   value={securityData.userTarget}
-                  onChange={(e) =>
-                    setSecurityData({ ...securityData, userTarget: e.target.value })
+                  onChange={(val) =>
+                    setSecurityData({ ...securityData, userTarget: val })
                   }
-                  className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] font-medium focus:outline-none focus:border-[#c88a29]"
-                >
-                  <option value="Super Admin">Super Admin</option>
-                  <option value="Sanjay Kulkarni">Sanjay Kulkarni (Sub-admin)</option>
-                  <option value="Anil Mehta">Anil Mehta (Branch Manager)</option>
-                  <option value="Nisha Agarwal">Nisha Agarwal (Finance)</option>
-                </select>
+                  ariaLabel="Password reset for"
+                  options={[
+                    { value: 'Super Admin', label: 'Super Admin' },
+                    { value: 'Sanjay Kulkarni', label: 'Sanjay Kulkarni (Sub-admin)' },
+                    { value: 'Anil Mehta', label: 'Anil Mehta (Branch Manager)' },
+                    { value: 'Nisha Agarwal', label: 'Nisha Agarwal (Finance)' },
+                  ]}
+                  className="w-full bg-white text-xs"
+                />
               </div>
 
               <div>

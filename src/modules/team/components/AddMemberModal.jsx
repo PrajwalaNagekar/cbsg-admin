@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, UserPlus, Phone, Mail, Award, Check, AlertTriangle, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { api } from '../../../services/api';
+import CustomSelect from '../../../components/common/CustomSelect';
 
 const ROLE_MAP = {
   'Executive Manager': 'executive_manager',
@@ -11,6 +12,11 @@ const ROLE_MAP = {
 const TARGET_ROLE_MAP = {
   executive_manager: 'EXECUTIVE_MANAGER',
   team_lead: 'TEAM_LEAD',
+};
+
+const levelRank = (levelNo = '') => {
+  const match = String(levelNo).match(/(\d+)/);
+  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
 };
 
 export function AddMemberModal({ isOpen, onClose }) {
@@ -41,12 +47,16 @@ export function AddMemberModal({ isOpen, onClose }) {
     setLoading(true);
     Promise.all([
       api.get('/admin/branches'),
-      api.get('/admin/targets'),
+      api.get('/admin/targets', { params: { limit: 50 } }),
       api.get('/admin/agents'),
     ])
       .then(([branchRes, targetRes, agentRes]) => {
         setBranches(branchRes.data?.data || []);
-        setTargets((targetRes.data?.data || []).filter((t) => t.isActive));
+        const rawTargets = targetRes.data?.data;
+        const targetList = Array.isArray(rawTargets)
+          ? rawTargets
+          : rawTargets?.targets || [];
+        setTargets(targetList.filter((t) => t.isActive !== false));
         setTeamLeads(
           (agentRes.data?.data || []).filter((a) => a.role === 'team_lead')
         );
@@ -68,9 +78,9 @@ export function AddMemberModal({ isOpen, onClose }) {
     }));
   };
 
-  const roleTargets = targets.filter(
-    (t) => t.role === TARGET_ROLE_MAP[apiRole]
-  );
+  const roleTargets = targets
+    .filter((t) => t.role === TARGET_ROLE_MAP[apiRole])
+    .sort((a, b) => levelRank(a.levelNo) - levelRank(b.levelNo));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -181,30 +191,32 @@ export function AddMemberModal({ isOpen, onClose }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className={labelCls}>Role *</label>
-                  <select
+                  <CustomSelect
+                    variant="surface"
                     value={formData.role}
-                    onChange={(e) => handleRoleChange(e.target.value)}
-                    className={`${inputCls} cursor-pointer`}
-                  >
-                    <option value="Executive Manager">Executive Manager</option>
-                    <option value="Team Lead">Team Lead</option>
-                  </select>
+                    onChange={handleRoleChange}
+                    ariaLabel="Role"
+                    options={['Executive Manager', 'Team Lead']}
+                    className="w-full bg-white text-xs"
+                  />
                 </div>
 
                 <div>
                   <label className={labelCls}>Branch</label>
-                  <select
+                  <CustomSelect
+                    variant="surface"
                     value={formData.branchId}
-                    onChange={(e) => setFormData({ ...formData, branchId: e.target.value })}
-                    className={`${inputCls} cursor-pointer`}
-                  >
-                    <option value="">Select branch</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}{b.city ? ` — ${b.city}` : ''}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setFormData({ ...formData, branchId: val })}
+                    ariaLabel="Branch"
+                    options={[
+                      { value: '', label: 'Select branch' },
+                      ...branches.map((b) => ({
+                        value: b.id,
+                        label: `${b.name}${b.city ? ` — ${b.city}` : ''}`,
+                      })),
+                    ]}
+                    className="w-full bg-white text-xs"
+                  />
                 </div>
               </div>
 
@@ -221,19 +233,20 @@ export function AddMemberModal({ isOpen, onClose }) {
                       </span>
                     </div>
                   ) : (
-                    <select
-                      required
+                    <CustomSelect
+                      variant="surface"
                       value={formData.teamLeadId}
-                      onChange={(e) => setFormData({ ...formData, teamLeadId: e.target.value })}
-                      className={`${inputCls} cursor-pointer`}
-                    >
-                      <option value="">Select team lead</option>
-                      {teamLeads.map((lead) => (
-                        <option key={lead.id} value={lead.id}>
-                          {lead.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setFormData({ ...formData, teamLeadId: val })}
+                      ariaLabel="Reports To Team Lead"
+                      options={[
+                        { value: '', label: 'Select team lead' },
+                        ...teamLeads.map((lead) => ({
+                          value: lead.id,
+                          label: lead.name,
+                        })),
+                      ]}
+                      className="w-full bg-white text-xs"
+                    />
                   )}
                 </div>
               )}
@@ -241,21 +254,21 @@ export function AddMemberModal({ isOpen, onClose }) {
               {/* Target */}
               <div>
                 <label className={labelCls}>Target Level</label>
-                <div className="relative">
-                  <Award className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8f8278]" />
-                  <select
-                    value={formData.targetId}
-                    onChange={(e) => setFormData({ ...formData, targetId: e.target.value })}
-                    className={`${inputCls} pl-9 cursor-pointer`}
-                  >
-                    <option value="">No target</option>
-                    {roleTargets.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.levelNo}) — ₹{t.amount?.toLocaleString('en-IN')}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <CustomSelect
+                  variant="surface"
+                  icon={Award}
+                  value={formData.targetId}
+                  onChange={(val) => setFormData({ ...formData, targetId: val })}
+                  ariaLabel="Target Level"
+                  options={[
+                    { value: '', label: 'No target' },
+                    ...roleTargets.map((t) => ({
+                      value: t.id,
+                      label: `${t.name} (${t.levelNo}) — ₹${t.amount?.toLocaleString('en-IN')}`,
+                    })),
+                  ]}
+                  className="w-full bg-white text-xs"
+                />
                 {roleTargets.length === 0 && (
                   <p className="text-[10.5px] text-[#8f8278] mt-1">
                     No active targets for this role.

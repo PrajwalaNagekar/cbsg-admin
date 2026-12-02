@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Search, ChevronDown, Eye, MessageSquare, ArrowUpDown } from 'lucide-react';
+import { Search, Eye, MessageSquare, ArrowUpDown } from 'lucide-react';
+import CustomSelect from '../../../components/common/CustomSelect';
+import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 
 export function TeamTableView({ members, onSelectMember }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -35,38 +37,39 @@ export function TeamTableView({ members, onSelectMember }) {
         {/* Dropdown Filters */}
         <div className="flex items-center gap-2">
           {/* Branch Filter */}
-          <div className="relative">
-            <select
-              value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-              className="appearance-none bg-white border border-[#e8e2d5] rounded-xl pl-3 pr-8 py-1.5 text-xs text-[#2c1b15] font-medium focus:outline-none focus:border-[#9e6212] cursor-pointer"
-            >
-              <option value="All">All branches</option>
-              <option value="Pune">Pune</option>
-              <option value="Mumbai">Mumbai</option>
-              <option value="Nagpur">Nagpur</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8f8278] pointer-events-none" />
-          </div>
+          <CustomSelect
+            variant="surface"
+            value={branchFilter}
+            onChange={setBranchFilter}
+            ariaLabel="Filter by branch"
+            options={[
+              { value: 'All', label: 'All branches' },
+              { value: 'Pune', label: 'Pune' },
+              { value: 'Mumbai', label: 'Mumbai' },
+              { value: 'Nagpur', label: 'Nagpur' },
+            ]}
+            className="bg-white text-xs py-1.5"
+          />
 
           {/* Role Filter */}
-          <div className="relative">
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="appearance-none bg-white border border-[#e8e2d5] rounded-xl pl-3 pr-8 py-1.5 text-xs text-[#2c1b15] font-medium focus:outline-none focus:border-[#9e6212] cursor-pointer"
-            >
-              <option value="All">All roles</option>
-              <option value="Team Lead">Team Lead</option>
-              <option value="Executive Manager">Executive Manager</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8f8278] pointer-events-none" />
-          </div>
+          <CustomSelect
+            variant="surface"
+            value={roleFilter}
+            onChange={setRoleFilter}
+            ariaLabel="Filter by role"
+            options={[
+              { value: 'All', label: 'All roles' },
+              { value: 'Team Lead', label: 'Team Lead' },
+              { value: 'Executive Manager', label: 'Executive Manager' },
+            ]}
+            align="right"
+            className="bg-white text-xs py-1.5"
+          />
         </div>
       </div>
 
       {/* Table Content */}
-      <div className="overflow-x-auto">
+      <SmoothTableContainer>
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[#e8e2d5] bg-[#fbf9f5] text-[10.5px] uppercase tracking-wider text-[#8f8278] font-bold">
@@ -186,7 +189,7 @@ export function TeamTableView({ members, onSelectMember }) {
             )}
           </tbody>
         </table>
-      </div>
+      </SmoothTableContainer>
     </div>
   );
 }

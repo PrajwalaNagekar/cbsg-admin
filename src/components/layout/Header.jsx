@@ -7,7 +7,6 @@ import {
   User,
   Settings,
   LogOut,
-  ExternalLink,
   Shield,
   ArrowRight,
 } from 'lucide-react';
@@ -32,6 +31,7 @@ const PAGE_TITLES = [
   { prefix: ROUTES.DEPOSIT_ACCOUNTS, title: 'Deposit Accounts' },
   { prefix: ROUTES.DAYBOOK, title: 'Daybook' },
   { prefix: ROUTES.TEAM_STRUCTURE, title: 'Team Structure' },
+  { prefix: ROUTES.TARGETS, title: 'Add Target' },
   { prefix: ROUTES.INCENTIVE_LEDGER, title: 'Incentive Ledger' },
   { prefix: ROUTES.PAYOUT_MANAGEMENT, title: 'Payout Management' },
   { prefix: ROUTES.REPORTS, title: 'Reports & Analytics' },
@@ -63,7 +63,6 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
 
   const profileRef = useRef(null);
   const notifRef = useRef(null);
@@ -76,7 +75,6 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
       .getNotifications({ page: 1, limit: 5 })
       .then((res) => {
         setNotifications(res.notifications || []);
-        setUnreadCount(res.meta?.unreadCount ?? 0);
       })
       .catch(() => {});
   }, []);
@@ -159,11 +157,6 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
             aria-expanded={notificationsOpen}
           >
             <Bell className="w-4.5 h-4.5" />
-            {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 min-w-3.5 h-3.5 px-0.5 rounded-full bg-accent text-[9px] font-bold text-ink flex items-center justify-center ring-2 ring-cream-50">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
           </button>
 
           {/* Notifications Dropdown */}
@@ -289,19 +282,6 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
                   <Settings className="w-3.5 h-3.5 text-ink-muted" />
                   <span>Settings</span>
                 </button>
-
-                <a
-                  href={APP_CONFIG.LAUNCHER_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full flex items-center justify-between px-3 py-2 text-ink-soft hover:text-ink hover:bg-cream-100 rounded-lg"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <ExternalLink className="w-3.5 h-3.5 text-ink-muted" />
-                    <span>Launcher</span>
-                  </span>
-                  <span className="text-[10px] text-ink-muted/70">cbsg.online</span>
-                </a>
               </div>
 
               <div className="pt-1 mt-1 border-t border-cream-line/60">

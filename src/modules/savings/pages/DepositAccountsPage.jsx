@@ -1,10 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Search,
-  ChevronDown,
-} from 'lucide-react';
+import { Search } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import CustomSelect from '../../../components/common/CustomSelect';
+import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 import { mockDepositAccounts } from '../services/savings.service';
 
 export function DepositAccountsPage() {
@@ -50,18 +49,19 @@ export function DepositAccountsPage() {
                 className="w-full bg-white/10 text-white placeholder:text-white/50 text-xs rounded-full border border-white/20 pl-8 pr-3 py-2 outline-none backdrop-blur-sm focus:border-white/40"
               />
             </div>
-            <div className="relative">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="appearance-none bg-white/10 text-xs font-semibold text-white border border-white/20 rounded-full pl-3 pr-7 py-2 outline-none backdrop-blur-sm cursor-pointer [&>option]:text-[#2c1b15]"
-              >
-                <option value="All">All statuses</option>
-                <option value="Active">Active</option>
-                <option value="Nearing maturity">Nearing maturity</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-white/50 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              variant="header"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              ariaLabel="Filter by account status"
+              options={[
+                { value: 'All', label: 'All statuses' },
+                { value: 'Active', label: 'Active' },
+                { value: 'Nearing maturity', label: 'Nearing maturity' },
+              ]}
+              align="right"
+              className="min-w-[144px]"
+            />
           </>
         }
         className="mb-5"
@@ -70,7 +70,7 @@ export function DepositAccountsPage() {
 
       {/* 3. Deposit Accounts Table */}
       <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
+        <SmoothTableContainer>
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-[#f3efe6] text-[10.5px] uppercase tracking-wider text-[#968a80]">
@@ -145,7 +145,7 @@ export function DepositAccountsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </SmoothTableContainer>
       </div>
     </DashboardLayout>
   );

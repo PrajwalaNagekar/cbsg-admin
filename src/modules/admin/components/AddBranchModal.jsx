@@ -8,7 +8,7 @@ const RESULT_LIMIT = 80;
 
 function CitySearchSelect({ value, onChange }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState(value);
+  const [query, setQuery] = useState(value || '');
   const rootRef = useRef(null);
 
   useClickOutside(rootRef, () => setOpen(false));
@@ -48,7 +48,7 @@ function CitySearchSelect({ value, onChange }) {
         onFocus={() => setOpen(true)}
         onChange={(event) => {
           setQuery(event.target.value);
-          onChange('');
+          onChange(event.target.value);
           setOpen(true);
         }}
         className="w-full pl-9 pr-8 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29]"
@@ -90,11 +90,18 @@ function CitySearchSelect({ value, onChange }) {
   );
 }
 
-export function AddBranchModal({ isOpen, onClose, onAddBranch }) {
-  const [formData, setFormData] = useState({
-    name: '',
-    city: '',
-  });
+export function AddBranchModal({
+  isOpen,
+  onClose,
+  onAddBranch,
+  onUpdateBranch,
+  branch = null,
+}) {
+  const isEdit = Boolean(branch?.id);
+  const [formData, setFormData] = useState(() => ({
+    name: branch?.name || '',
+    city: branch?.city || '',
+  }));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -104,7 +111,7 @@ export function AddBranchModal({ isOpen, onClose, onAddBranch }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.city.trim()) {
-      setError('Select a city from the list.');
+      setError('Branch name and city are required.');
       notify.error('Branch name and city are required.');
       return;
     }
@@ -113,20 +120,27 @@ export function AddBranchModal({ isOpen, onClose, onAddBranch }) {
     setError('');
 
     try {
-      await onAddBranch({
+      const payload = {
         name: formData.name.trim(),
         city: formData.city.trim(),
-      });
+      };
+
+      if (isEdit) {
+        await onUpdateBranch?.(branch.id, payload);
+      } else {
+        await onAddBranch?.(payload);
+      }
+
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
         setFormData({ name: '', city: '' });
         onClose();
-      }, 800);
+      }, 700);
     } catch (err) {
-      const msg = err.message || 'Failed to create branch.';
+      const msg =
+        err.message || (isEdit ? 'Failed to update branch.' : 'Failed to create branch.');
       setError(msg);
-      notify.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -142,9 +156,13 @@ export function AddBranchModal({ isOpen, onClose, onAddBranch }) {
               <Building2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[#2c1b15]">Add new branch</h3>
+              <h3 className="text-sm font-bold text-[#2c1b15]">
+                {isEdit ? 'Edit branch' : 'Add new branch'}
+              </h3>
               <p className="text-[11px] text-[#8f8278]">
-                Establish new NBFC operational branch office
+                {isEdit
+                  ? 'Update branch name or operational city'
+                  : 'Establish new NBFC operational branch office'}
               </p>
             </div>
           </div>
@@ -164,8 +182,14 @@ export function AddBranchModal({ isOpen, onClose, onAddBranch }) {
               <div className="w-12 h-12 rounded-full bg-[#e7f7ed] text-[#0d7a3e] flex items-center justify-center mx-auto">
                 <Check className="w-6 h-6" />
               </div>
-              <h4 className="text-sm font-bold text-[#2c1b15]">Branch Created Successfully</h4>
-              <p className="text-xs text-[#8f8278]">Branch ledger and staff mapping initialized.</p>
+              <h4 className="text-sm font-bold text-[#2c1b15]">
+                {isEdit ? 'Branch Updated Successfully' : 'Branch Created Successfully'}
+              </h4>
+              <p className="text-xs text-[#8f8278]">
+                {isEdit
+                  ? 'Branch details saved.'
+                  : 'Branch ledger and staff mapping initialized.'}
+              </p>
             </div>
           ) : (
             <>
@@ -197,7 +221,7 @@ export function AddBranchModal({ isOpen, onClose, onAddBranch }) {
                 </label>
                 <CitySearchSelect
                   value={formData.city}
-                  onChange={(city) => setFormData({ ...formData, city })}
+                  onChange={(city) => setFormData((prev) => ({ ...prev, city }))}
                 />
               </div>
 
@@ -215,7 +239,13 @@ export function AddBranchModal({ isOpen, onClose, onAddBranch }) {
                   disabled={isSubmitting}
                   className="px-5 py-2 bg-[#2c1b15] hover:bg-[#432b22] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-60"
                 >
-                  {isSubmitting ? 'Creating…' : 'Confirm & Create'}
+                  {isSubmitting
+                    ? isEdit
+                      ? 'Saving…'
+                      : 'Creating…'
+                    : isEdit
+                    ? 'Save Changes'
+                    : 'Confirm & Create'}
                 </button>
               </div>
             </>
