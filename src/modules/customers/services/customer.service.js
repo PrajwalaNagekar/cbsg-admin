@@ -66,6 +66,11 @@ export const customerService = {
     await api.delete(`/admin/customers/${id}`);
   },
 
+  async setCustomerStatus(id, isActive) {
+    const { data } = await api.put(`/admin/customers/${id}`, { isActive });
+    return data?.data;
+  },
+
   async getAgents() {
     const { data } = await api.get('/admin/agents');
     return data?.data || [];
