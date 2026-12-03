@@ -1,36 +1,75 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Edit2,
+  Plus,
+  Power,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import CustomSelect from '../../../components/common/CustomSelect';
 import DataTable from '../../../components/common/DataTable';
-import { Users, ShieldCheck, Search, Plus, Edit2, Power } from 'lucide-react';
+import { notify } from '../../../utils/notify';
 import { usersService } from '../services/users.service';
 import CreateUserModal from '../components/CreateUserModal';
 import EditUserModal from '../components/EditUserModal';
+
+const PAGE_SIZE = 10;
+
+const STATUS_OPTIONS = [
+  { value: 'All', label: 'All' },
+  { value: 'Active', label: 'Active' },
+  { value: 'Disabled', label: 'Disabled' },
+];
 
 export function UsersRolesPage() {
   const [users, setUsers] = useState(() => usersService.getUsers());
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [page, setPage] = useState(1);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
-
-  // Derived metrics
-  const totalStaff = users.length;
-  const activeAccounts = users.filter((u) => u.status === 'Active').length;
-  const pendingActivation = users.filter((u) => u.status === 'Pending').length;
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   // Filtered users
-  const filteredUsers = users.filter((user) => {
-    const matchesSearch =
-      user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.role.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredUsers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return users.filter((user) => {
+      const matchesSearch =
+        !q ||
+        user.name.toLowerCase().includes(q) ||
+        user.email.toLowerCase().includes(q) ||
+        user.role.toLowerCase().includes(q);
 
-    const matchesStatus =
-      statusFilter === 'All' ? true : user.status.toLowerCase() === statusFilter.toLowerCase();
+      const matchesStatus =
+        statusFilter === 'All'
+          ? true
+          : user.status.toLowerCase() === statusFilter.toLowerCase();
 
-    return matchesSearch && matchesStatus;
-  });
+      return matchesSearch && matchesStatus;
+    });
+  }, [users, searchQuery, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedUsers = filteredUsers.slice(startIndex, startIndex + PAGE_SIZE);
+  const rangeStart = filteredUsers.length === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredUsers.length);
+
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
+
+  const handleStatusChange = (value) => {
+    setStatusFilter(value);
+    setPage(1);
+  };
 
   const handleAddUser = (newUser) => {
     setUsers((prev) => usersService.addUser(prev, newUser));
@@ -43,6 +82,13 @@ export function UsersRolesPage() {
 
   const handleToggleStatus = (id) => {
     setUsers((prev) => usersService.toggleStatus(prev, id));
+  };
+
+  const handleDeleteUser = () => {
+    if (!pendingDelete) return;
+    setUsers((prev) => usersService.deleteUser(prev, pendingDelete.id));
+    notify.success(`Deleted ${pendingDelete.name}.`);
+    setPendingDelete(null);
   };
 
   const columns = [
@@ -90,8 +136,16 @@ export function UsersRolesPage() {
     {
       key: 'pageAccess',
       header: 'Page Access',
-      cellClassName:
-        'text-[#61554d] font-medium font-mono text-[11px]',
+      render: (user) => (
+        <button
+          type="button"
+          onClick={() => setEditingUser(user)}
+          title="Edit View & Edit page access"
+          className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#faf8f4] hover:bg-[#f4ecd8] border border-[#e8e2d5] hover:border-[#c88a29] text-[#61554d] hover:text-[#2c1b15] font-mono text-[11px] font-medium transition-colors cursor-pointer"
+        >
+          {user.pageAccess}
+        </button>
+      ),
     },
     {
       key: 'actions',
@@ -100,27 +154,40 @@ export function UsersRolesPage() {
       cellClassName: 'pl-4 text-right',
       align: 'right',
       render: (user) => (
-        <div className="inline-flex items-center gap-2">
+        <div className="inline-flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setEditingUser(user)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 bg-white hover:bg-[#faf7f2] border border-[#e8e2d5] text-[#2c1b15] rounded-lg text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+            title="Edit user"
+            aria-label={`Edit ${user.name}`}
+            className="p-1.5 bg-white hover:bg-[#faf7f2] border border-[#e8e2d5] text-[#61554d] hover:text-[#2c1b15] rounded-lg transition-colors cursor-pointer"
           >
-            <Edit2 className="w-3 h-3 text-[#7a6e66]" />
-            <span>Edit</span>
+            <Edit2 className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
             onClick={() => handleToggleStatus(user.id)}
-            className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+            title={user.status === 'Active' ? 'Disable user' : 'Enable user'}
+            aria-label={`${user.status === 'Active' ? 'Disable' : 'Enable'} ${user.name}`}
+            className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
               user.status === 'Active'
-                ? 'bg-white hover:bg-stone-50 border-[#e8e2d5] text-[#61554d]'
+                ? 'bg-white hover:bg-stone-50 border-[#e8e2d5] text-[#61554d] hover:text-[#2c1b15]'
                 : 'bg-[#e7f7ed] hover:bg-[#d5f0de] border-[#c7ebd5] text-[#0d7a3e]'
             }`}
           >
-            <Power className="w-3 h-3" />
-            <span>{user.status === 'Active' ? 'Disable' : 'Enable'}</span>
+            <Power className="w-3.5 h-3.5" />
           </button>
+          {user.status === 'Disabled' && (
+            <button
+              type="button"
+              onClick={() => setPendingDelete(user)}
+              title="Delete user"
+              aria-label={`Delete ${user.name}`}
+              className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -133,102 +200,129 @@ export function UsersRolesPage() {
         title="User management & permissions"
         subtitle="Role-based access control, credentials, and staff directory"
         actions={
-          <button
-            type="button"
-            onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer select-none"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Create user</span>
-          </button>
+          <>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search name, email, or role"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                aria-label="Search staff users"
+                className="w-full pl-9 pr-8 py-2 bg-white/10 border border-white/20 rounded-full text-xs text-white placeholder:text-white/50 outline-none backdrop-blur-sm focus:border-white/40"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <CustomSelect
+              variant="header"
+              value={statusFilter}
+              onChange={handleStatusChange}
+              ariaLabel="Filter by status"
+              options={STATUS_OPTIONS}
+              className="min-w-[132px]"
+            />
+
+            <button
+              type="button"
+              onClick={() => setIsCreateModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer select-none"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create user</span>
+            </button>
+          </>
         }
         className="mb-5"
       />
-      <div className="space-y-6">
-
-        {/* 3 KPI Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Card 1: STAFF USERS */}
-          <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold tracking-wider text-[#8f8278] uppercase">
-                Staff Users
-              </p>
-              <p className="text-2xl font-bold font-serif text-[#2c1b15] mt-1">{totalStaff}</p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-[#faf7f2] border border-[#f0eae1] flex items-center justify-center text-[#8f8278]">
-              <Users className="w-5 h-5" />
-            </div>
-          </div>
-
-          {/* Card 2: ACTIVE ACCOUNTS */}
-          <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold tracking-wider text-[#8f8278] uppercase">
-                Active Accounts
-              </p>
-              <p className="text-2xl font-bold font-serif text-[#2c1b15] mt-1">{activeAccounts}</p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-[#e7f7ed] border border-[#c7ebd5] flex items-center justify-center text-[#0d7a3e]">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-          </div>
-
-          {/* Card 3: PENDING ACTIVATION */}
-          <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold tracking-wider text-[#8f8278] uppercase">
-                Pending Activation
-              </p>
-              <p className="text-2xl font-bold font-serif text-[#2c1b15] mt-1">{pendingActivation}</p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-[#faf7f2] border border-[#f0eae1] flex items-center justify-center text-[#8f8278]">
-              <Users className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Search & Status Filters */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative max-w-sm flex-1">
-            <Search className="w-4 h-4 text-[#8f8278] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search name or official email"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] placeholder-[#8f8278] focus:outline-none focus:border-[#c88a29] transition-colors"
-            />
-          </div>
-
-          {/* Filter tabs: All, Active, Pending, Disabled */}
-          <div className="flex items-center gap-1 bg-[#ede7dc]/60 p-1 rounded-xl self-start sm:self-auto border border-[#e8e2d5]/80">
-            {['All', 'Active', 'Pending', 'Disabled'].map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setStatusFilter(tab)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  statusFilter === tab
-                    ? 'bg-white text-[#2c1b15] shadow-xs'
-                    : 'text-[#61554d] hover:text-[#2c1b15]'
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-        </div>
-
+      <div className="space-y-4">
         {/* Staff Directory Table */}
         <div>
-          <h2 className="text-sm font-bold text-[#2c1b15] mb-4">Staff directory</h2>
+          <h2 className="text-sm font-bold text-[#2c1b15] mb-3">Staff directory</h2>
           <DataTable
             columns={columns}
-            data={filteredUsers}
+            data={paginatedUsers}
             emptyMessage="No staff users found matching your criteria."
           />
         </div>
+
+        {/* Pagination */}
+        {filteredUsers.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
+            <p className="text-[11px] font-medium text-[#8a6d3b]">
+              Showing{' '}
+              <span className="font-bold text-[#2c1b15]">
+                {rangeStart}–{rangeEnd}
+              </span>{' '}
+              of <span className="font-bold text-[#2c1b15]">{filteredUsers.length}</span> staff
+              users
+            </p>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                aria-label="Previous page"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
+                .reduce((acc, n, idx, arr) => {
+                  if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
+                  acc.push(n);
+                  return acc;
+                }, [])
+                .map((item, idx) =>
+                  item === '…' ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="px-1 text-[11px] font-semibold text-[#8a6d3b]"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setPage(item)}
+                      aria-label={`Page ${item}`}
+                      aria-current={item === safePage ? 'page' : undefined}
+                      className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                        item === safePage
+                          ? 'bg-[#2c1b15] text-white shadow-xs'
+                          : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage >= totalPages}
+                aria-label="Next page"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Create User Modal */}
@@ -247,6 +341,35 @@ export function UsersRolesPage() {
           user={editingUser}
           onUpdateUser={handleUpdateUser}
         />
+      )}
+
+      {/* Delete User Confirmation Modal */}
+      {pendingDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 border border-[#ded8cb] shadow-xl">
+            <h3 className="text-sm font-bold text-[#2c1b15]">Delete staff user</h3>
+            <p className="mt-2 text-xs text-[#7a6e67]">
+              Delete <span className="font-semibold text-[#2c1b15]">{pendingDelete.name}</span>?
+              This permanently removes the disabled staff account.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold text-[#61554d] hover:bg-[#faf7f2] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteUser}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </DashboardLayout>
   );

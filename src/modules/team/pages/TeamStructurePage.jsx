@@ -567,9 +567,6 @@ export function TeamStructurePage() {
           member={selectedMember}
           onClose={() => setSelectedMember(null)}
           allLeads={allCurrentLeads}
-          onReassignExec={handleQuickMoveExec}
-          onPromoteExec={handlePromoteToLead}
-          onDemoteLead={handleQuickDemoteLead}
           onUpdated={fetchTree}
         />
       </div>

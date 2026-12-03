@@ -5,6 +5,15 @@ const FALLBACK_AVATAR =
 
 const formatINR = (n) => `₹${(n || 0).toLocaleString('en-IN')}`;
 
+export const formatBranchLabel = (branchName, city) => {
+  const name = branchName?.trim() || '';
+  const cityName = city?.trim() || '';
+  if (name && cityName && name.toLowerCase() !== cityName.toLowerCase()) {
+    return `${name} (${cityName})`;
+  }
+  return name || cityName || '—';
+};
+
 // Map GET /admin/team/tree response -> org chart data shape
 export const mapTreeToOrgData = ({ tree = [], unassigned = [] } = {}) => {
   const toLead = (tl, index) => {
@@ -20,7 +29,7 @@ export const mapTreeToOrgData = ({ tree = [], unassigned = [] } = {}) => {
       name: tl.name,
       role: 'Team Lead',
       code: tl.employeeId || `TL-${index + 1}`,
-      branch: tl.city || tl.branch || '—',
+      branch: formatBranchLabel(tl.branch, tl.city),
       avatar: tl.photo || FALLBACK_AVATAR,
       customers: execCustomerCount,
       volume: formatINR(execVolume),
@@ -32,7 +41,7 @@ export const mapTreeToOrgData = ({ tree = [], unassigned = [] } = {}) => {
         name: exec.name,
         role: 'Executive Manager',
         code: exec.employeeId || 'EM',
-        branch: exec.city || exec.branch || '—',
+        branch: formatBranchLabel(exec.branch, exec.city),
         avatar: exec.photo || FALLBACK_AVATAR,
         customers: exec.customers?.length || 0,
         volume: formatINR(exec.totalSaving),
@@ -66,7 +75,7 @@ export const mapTreeToOrgData = ({ tree = [], unassigned = [] } = {}) => {
         name: exec.name,
         role: 'Executive Manager',
         code: exec.employeeId || 'EM',
-        branch: exec.city || exec.branch || '—',
+        branch: formatBranchLabel(exec.branch, exec.city),
         avatar: exec.photo || FALLBACK_AVATAR,
         customers: exec.customers?.length || 0,
         volume: formatINR(exec.totalSaving),

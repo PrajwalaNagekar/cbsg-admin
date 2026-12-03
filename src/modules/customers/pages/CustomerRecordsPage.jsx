@@ -144,11 +144,39 @@ export function CustomerRecordsPage() {
     {
       key: 'kyc',
       header: 'KYC',
-      render: (customer) => (
-        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${kycClass(customer.kyc)}`}>
-          {customer.kyc || 'pending'}
-        </span>
-      ),
+      render: (customer) => {
+        const badgeClass = `inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${kycClass(customer.kyc)}`;
+        if (!customer.hasKyc) {
+          return (
+            <span className={badgeClass} title="KYC not available yet">
+              {customer.kyc || 'pending'}
+            </span>
+          );
+        }
+
+        return (
+          <button
+            type="button"
+            onClick={() =>
+              navigate(`${ROUTES.KYC_REVIEW}/${customer.id}`, {
+                state: {
+                  record: {
+                    customerId: customer.id,
+                    name: customer.name,
+                    phone: customer.phone,
+                    email: customer.email,
+                    kycStatus: customer.kyc,
+                  },
+                },
+              })
+            }
+            className={`${badgeClass} cursor-pointer hover:ring-2 hover:ring-obsidian/20 transition`}
+            title="Open KYC review"
+          >
+            {customer.kyc || 'pending'}
+          </button>
+        );
+      },
     },
     {
       key: 'joiningDate',

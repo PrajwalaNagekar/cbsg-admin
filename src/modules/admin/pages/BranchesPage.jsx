@@ -30,7 +30,6 @@ export function BranchesPage() {
   const [transferTargetId, setTransferTargetId] = useState('');
   const [transferring, setTransferring] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [bannerVisible, setBannerVisible] = useState(true);
 
   const loadBranches = async () => {
     try {
@@ -204,32 +203,6 @@ export function BranchesPage() {
         className="mb-5"
       />
       <div className="space-y-5 max-w-7xl mx-auto pb-16">
-        {bannerVisible && (
-          <div className="flex items-start justify-between text-xs py-0.5">
-            <div className="flex items-start gap-2.5">
-              <span className="w-4 h-4 rounded-full border border-[#8f8278] flex items-center justify-center text-[10px] text-[#2c1b15] mt-0.5 shrink-0">
-                ✓
-              </span>
-              <div>
-                <h4 className="text-xs font-bold text-[#2c1b15]">
-                  Rahul Verma now reports to Sneha Iyer
-                </h4>
-                <p className="text-[11px] text-[#8f8278]">
-                  Incentive overrides re-routed from next transaction.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setBannerVisible(false)}
-              className="p-1 text-[#8f8278] hover:text-[#2c1b15] transition-colors cursor-pointer"
-              title="Dismiss notification"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
         {error && (
           <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
             {error}
@@ -259,15 +232,23 @@ export function BranchesPage() {
                 {/* Branch Header: Icon + Title + City + Edit/Delete */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="w-10 h-10 rounded-full bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-                      <Building2 className="w-4.5 h-4.5" />
-                    </div>
+                    {branch.photo ? (
+                      <img
+                        src={branch.photo}
+                        alt={branch.name}
+                        className="w-10 h-10 rounded-full object-cover border border-[#e8e2d5] shrink-0 shadow-2xs group-hover:scale-105 transition-transform"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                        <Building2 className="w-4.5 h-4.5" />
+                      </div>
+                    )}
                     <div className="min-w-0 flex-1">
                       <h3 className="text-xs font-bold text-[#2c1b15] truncate group-hover:text-[#9e6212] transition-colors">
                         {branch.name}
                       </h3>
                       <p className="text-[11px] text-[#8f8278] truncate mt-0.5">
-                        {branch.city}
+                        {branch.state ? `${branch.city}, ${branch.state}` : branch.city}
                       </p>
                     </div>
                   </div>

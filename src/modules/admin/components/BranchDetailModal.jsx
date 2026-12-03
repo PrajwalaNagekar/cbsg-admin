@@ -128,9 +128,17 @@ export function BranchDetailModal({
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#f0eae0] flex items-center justify-between gap-3 bg-[#faf8f4] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0 shadow-xs">
-              <Building2 className="w-5 h-5" />
-            </div>
+            {current.photo ? (
+              <img
+                src={current.photo}
+                alt={current.name}
+                className="w-11 h-11 rounded-2xl object-cover border border-[#e8e2d5] shrink-0 shadow-xs"
+              />
+            ) : (
+              <div className="w-11 h-11 rounded-2xl bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0 shadow-xs">
+                <Building2 className="w-5 h-5" />
+              </div>
+            )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-bold text-[#2c1b15] truncate">
@@ -142,7 +150,9 @@ export function BranchDetailModal({
               </div>
               <p className="text-[11px] text-[#7a6e67] flex items-center gap-1 mt-0.5">
                 <MapPin className="w-3 h-3 text-[#c88a29]" />
-                <span>{current.city}</span>
+                <span>
+                  {current.state ? `${current.city}, ${current.state}` : current.city}
+                </span>
               </p>
             </div>
           </div>
@@ -249,10 +259,10 @@ export function BranchDetailModal({
               <MapPin className="w-3.5 h-3.5 text-[#c88a29] shrink-0" />
               <div>
                 <span className="block text-[10px] uppercase tracking-wide text-[#8f8278]">
-                  City
+                  City / State
                 </span>
                 <span className="font-semibold text-[#2c1b15]">
-                  {current.city}
+                  {current.state ? `${current.city}, ${current.state}` : current.city}
                 </span>
               </div>
             </div>

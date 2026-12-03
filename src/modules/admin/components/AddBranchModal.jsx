@@ -1,39 +1,55 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { X, Building2, MapPin, Check, ChevronDown } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Building2,
+  Check,
+  ChevronDown,
+  MapPin,
+  Plus,
+  Upload,
+  X,
+} from 'lucide-react';
+import { City, State } from 'country-state-city';
+import CustomSelect from '../../../components/common/CustomSelect';
 import useClickOutside from '../../../hooks/useClickOutside';
-import { INDIAN_CITIES } from '../data/indian-cities';
 import { notify } from '../../../utils/notify';
 
 const RESULT_LIMIT = 80;
+const INDIA_STATES = State.getStatesOfCountry('IN');
 
-function CitySearchSelect({ value, onChange }) {
+function CitySearchSelect({ stateIsoCode, stateName, value, onChange }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState(value || '');
   const rootRef = useRef(null);
 
   useClickOutside(rootRef, () => setOpen(false));
 
-  const { matches, total } = useMemo(() => {
-    const term = query.trim().toLowerCase();
+  const stateCities = useMemo(() => {
+    if (!stateIsoCode) return [];
+    return City.getCitiesOfState('IN', stateIsoCode) || [];
+  }, [stateIsoCode]);
 
-    if (!term) {
-      return { matches: [], total: INDIAN_CITIES.length };
-    }
+  const { matches, total, hasExactMatch } = useMemo(() => {
+    const term = (value || '').trim().toLowerCase();
+    const list = term
+      ? stateCities.filter((c) => c.name.toLowerCase().includes(term))
+      : stateCities;
 
-    const found = INDIAN_CITIES.filter(
-      (city) =>
-        city.name.toLowerCase().includes(term) ||
-        city.state.toLowerCase().includes(term)
-    );
+    const exact = term
+      ? stateCities.some((c) => c.name.toLowerCase() === term)
+      : true;
 
-    return { matches: found.slice(0, RESULT_LIMIT), total: found.length };
-  }, [query]);
+    return {
+      matches: list.slice(0, RESULT_LIMIT),
+      total: list.length,
+      hasExactMatch: exact,
+    };
+  }, [stateCities, value]);
 
-  const selectCity = (city) => {
-    onChange(city.name);
-    setQuery(city.name);
+  const selectCity = (cityName) => {
+    onChange(cityName);
     setOpen(false);
   };
+
+  const trimmedQuery = (value || '').trim();
 
   return (
     <div ref={rootRef} className="relative">
@@ -42,12 +58,15 @@ function CitySearchSelect({ value, onChange }) {
         type="text"
         required
         autoComplete="off"
-        placeholder="Search an Indian city"
-        value={query}
+        placeholder={
+          stateName
+            ? `Search city in ${stateName} or type manually`
+            : 'Select a state first or type city manually'
+        }
+        value={value}
         onMouseDown={() => setOpen(true)}
         onFocus={() => setOpen(true)}
         onChange={(event) => {
-          setQuery(event.target.value);
           onChange(event.target.value);
           setOpen(true);
         }}
@@ -56,32 +75,51 @@ function CitySearchSelect({ value, onChange }) {
       <ChevronDown className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8278] pointer-events-none" />
 
       {open && (
-        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-[#e8e2d5] bg-white shadow-lg">
+        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-[#e8e2d5] bg-white shadow-lg">
           <ul className="max-h-52 overflow-y-auto">
-            {matches.length === 0 ? (
+            {!stateIsoCode ? (
               <li className="px-3 py-2.5 text-[11px] text-[#8f8278]">
-                {query.trim()
-                  ? 'No city found'
-                  : `Type to search ${INDIAN_CITIES.length.toLocaleString('en-IN')} Indian cities`}
+                Select a state above to view its cities, or type a city name manually.
+              </li>
+            ) : matches.length === 0 ? (
+              <li className="px-3 py-2 text-[11px] text-[#8f8278]">
+                {trimmedQuery
+                  ? `No listed city found in ${stateName}.`
+                  : `No cities listed for ${stateName}. Type a city name manually.`}
               </li>
             ) : (
               matches.map((city) => (
-                <li key={`${city.name}-${city.state}`}>
+                <li key={`${city.name}-${city.stateCode}`}>
                   <button
                     type="button"
-                    onClick={() => selectCity(city)}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-[#faf7f2]"
+                    onClick={() => selectCity(city.name)}
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-[#faf7f2] cursor-pointer"
                   >
                     <span className="font-semibold text-[#2c1b15]">{city.name}</span>
-                    <span className="shrink-0 text-[11px] text-[#8f8278]">{city.state}</span>
+                    <span className="shrink-0 text-[11px] text-[#8f8278]">
+                      {stateName}
+                    </span>
                   </button>
                 </li>
               ))
             )}
+
+            {trimmedQuery && !hasExactMatch && (
+              <li className="border-t border-[#f2ede4] bg-[#fdfaf4]">
+                <button
+                  type="button"
+                  onClick={() => selectCity(trimmedQuery)}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[11px] font-semibold text-[#9e6212] hover:bg-[#f4ecd8]/60 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
+                  <span>Use manual city: &quot;{trimmedQuery}&quot;</span>
+                </button>
+              </li>
+            )}
           </ul>
           {total > matches.length && (
             <p className="border-t border-[#f2ede4] px-3 py-1.5 text-[10px] text-[#8f8278]">
-              Showing {matches.length} of {total}. Keep typing to narrow the list.
+              Showing {matches.length} of {total} cities in {stateName}. Type to narrow or enter manually.
             </p>
           )}
         </div>
@@ -98,21 +136,68 @@ export function AddBranchModal({
   branch = null,
 }) {
   const isEdit = Boolean(branch?.id);
+  const fileInputRef = useRef(null);
   const [formData, setFormData] = useState(() => ({
     name: branch?.name || '',
+    state: branch?.state || '',
     city: branch?.city || '',
   }));
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  }, [photoPreview]);
+
+  const selectedStateObj = useMemo(
+    () => INDIA_STATES.find((s) => s.name === formData.state) || null,
+    [formData.state]
+  );
+
+  const stateOptions = useMemo(
+    () => [
+      { value: '', label: 'Select state' },
+      ...INDIA_STATES.map((s) => ({ value: s.name, label: s.name })),
+    ],
+    []
+  );
+
   if (!isOpen) return null;
+
+  const handlePhotoChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      notify.error('Please select an image file (JPEG, PNG, or WebP).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify.error('Branch photo must be under 5 MB.');
+      return;
+    }
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const handleStateChange = (nextState) => {
+    setFormData((prev) => ({
+      ...prev,
+      state: nextState,
+      city: prev.state !== nextState ? '' : prev.city,
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.city.trim()) {
-      setError('Branch name and city are required.');
-      notify.error('Branch name and city are required.');
+    if (!formData.name.trim() || !formData.state.trim() || !formData.city.trim()) {
+      setError('Branch name, state, and city are required.');
+      notify.error('Branch name, state, and city are required.');
       return;
     }
 
@@ -120,10 +205,21 @@ export function AddBranchModal({
     setError('');
 
     try {
-      const payload = {
-        name: formData.name.trim(),
-        city: formData.city.trim(),
-      };
+      let payload;
+      if (photoFile) {
+        const body = new FormData();
+        body.append('name', formData.name.trim());
+        body.append('state', formData.state.trim());
+        body.append('city', formData.city.trim());
+        body.append('photo', photoFile);
+        payload = body;
+      } else {
+        payload = {
+          name: formData.name.trim(),
+          state: formData.state.trim(),
+          city: formData.city.trim(),
+        };
+      }
 
       if (isEdit) {
         await onUpdateBranch?.(branch.id, payload);
@@ -134,7 +230,9 @@ export function AddBranchModal({
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
-        setFormData({ name: '', city: '' });
+        setFormData({ name: '', state: '', city: '' });
+        setPhotoFile(null);
+        setPhotoPreview('');
         onClose();
       }, 700);
     } catch (err) {
@@ -145,6 +243,8 @@ export function AddBranchModal({
       setIsSubmitting(false);
     }
   };
+
+  const displayPhoto = photoPreview || branch?.photo || '';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
@@ -161,7 +261,7 @@ export function AddBranchModal({
               </h3>
               <p className="text-[11px] text-[#8f8278]">
                 {isEdit
-                  ? 'Update branch name or operational city'
+                  ? 'Update branch photo, name, state, or city'
                   : 'Establish new NBFC operational branch office'}
               </p>
             </div>
@@ -199,6 +299,62 @@ export function AddBranchModal({
                 </div>
               )}
 
+              {/* Branch Photo */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#efe7d8] bg-[#fcfaf6] p-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {displayPhoto ? (
+                    <img
+                      src={displayPhoto}
+                      alt="Branch preview"
+                      className="w-12 h-12 rounded-xl object-cover border border-[#e8e2d5] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0">
+                      <Building2 className="w-5 h-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-[#2c1b15]">Branch Photo</p>
+                    <p className="text-[10px] text-[#8f8278] truncate">
+                      {photoFile ? photoFile.name : 'JPEG, PNG, or WebP (max 5 MB)'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handlePhotoChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e0cba4] bg-white hover:bg-[#faf7f2] text-[11px] font-semibold text-[#2c1b15] cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-[#9e6212]" />
+                    <span>{displayPhoto ? 'Change' : 'Upload'}</span>
+                  </button>
+                  {photoFile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (photoPreview) URL.revokeObjectURL(photoPreview);
+                        setPhotoFile(null);
+                        setPhotoPreview('');
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                      title="Remove selected photo"
+                      className="p-1.5 rounded-lg text-[#8f8278] hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {/* Branch Name */}
               <div>
                 <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
@@ -214,12 +370,29 @@ export function AddBranchModal({
                 />
               </div>
 
-              {/* City */}
+              {/* State (All Indian States & UTs) */}
+              <div>
+                <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                  State *
+                </label>
+                <CustomSelect
+                  variant="surface"
+                  value={formData.state}
+                  onChange={handleStateChange}
+                  ariaLabel="State"
+                  options={stateOptions}
+                  className="w-full bg-white text-xs"
+                />
+              </div>
+
+              {/* City (State-based + Manual Entry) */}
               <div>
                 <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
                   City *
                 </label>
                 <CitySearchSelect
+                  stateIsoCode={selectedStateObj?.isoCode || ''}
+                  stateName={selectedStateObj?.name || formData.state}
                   value={formData.city}
                   onChange={(city) => setFormData((prev) => ({ ...prev, city }))}
                 />

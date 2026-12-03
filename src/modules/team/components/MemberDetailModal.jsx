@@ -3,11 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import {
   X,
   Building,
-  Award,
   Users,
   Coins,
   ArrowRight,
-  UserCheck,
   Mail,
   Phone,
   Pencil,
@@ -79,15 +77,11 @@ export function MemberDetailModal({
   member,
   onClose,
   allLeads = [],
-  onReassignExec,
-  onPromoteExec,
-  onDemoteLead,
   onUpdated,
 }) {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  const [selectedLeadId, setSelectedLeadId] = useState('');
   const [agent, setAgent] = useState(null);
   const [branches, setBranches] = useState([]);
   const [targets, setTargets] = useState([]);
@@ -746,94 +740,6 @@ export function MemberDetailModal({
                           )}
                         </span>
                       ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Hierarchy Management Actions */}
-              {member.id !== 'unassigned-lead' && (
-                <div className="p-3.5 bg-[#fdfaf5] border border-[#f0e6d6] rounded-2xl space-y-2.5">
-                  <div className="text-[11px] font-bold text-[#2c1b15] flex items-center gap-1.5">
-                    <UserCheck className="w-3.5 h-3.5 text-[#c88a29]" />
-                    <span>Reporting Hierarchy Actions</span>
-                  </div>
-
-                  {!isTeamLead ? (
-                    <div className="space-y-2">
-                      <div className="flex gap-2">
-                        <CustomSelect
-                          variant="surface"
-                          value={selectedLeadId}
-                          onChange={setSelectedLeadId}
-                          ariaLabel="Choose new Team Lead"
-                          options={[
-                            { value: '', label: 'Choose new Team Lead...' },
-                            ...availableLeads.map((lead) => ({
-                              value: lead.id,
-                              label: `${lead.name} (${lead.branch})`,
-                            })),
-                          ]}
-                          className="flex-1 min-w-0 bg-white py-1.5 text-xs"
-                        />
-                        <button
-                          type="button"
-                          disabled={!selectedLeadId}
-                          onClick={() => {
-                            if (onReassignExec && selectedLeadId) {
-                              onReassignExec(member.id, selectedLeadId);
-                              onClose();
-                            }
-                          }}
-                          className="px-3 py-1.5 bg-[#2c1b15] disabled:opacity-40 text-white rounded-xl text-xs font-semibold cursor-pointer"
-                        >
-                          Reassign
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (onPromoteExec) {
-                            onPromoteExec(member.id);
-                            onClose();
-                          }
-                        }}
-                        className="w-full py-2 bg-[#f4ecd8] hover:bg-[#ebdfc4] text-[#73430c] border border-[#e5d4b5] rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-                      >
-                        <Award className="w-3.5 h-3.5" />
-                        <span>Promote to Team Lead (Reports to Admin)</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex gap-2">
-                      <CustomSelect
-                        variant="surface"
-                        value={selectedLeadId}
-                        onChange={setSelectedLeadId}
-                        ariaLabel="Nest under Team Lead"
-                        options={[
-                          { value: '', label: 'Nest under Team Lead...' },
-                          ...availableLeads.map((lead) => ({
-                            value: lead.id,
-                            label: `${lead.name} (${lead.branch})`,
-                          })),
-                        ]}
-                        className="flex-1 min-w-0 bg-white py-1.5 text-xs"
-                      />
-                      <button
-                        type="button"
-                        disabled={!selectedLeadId}
-                        onClick={() => {
-                          if (onDemoteLead && selectedLeadId) {
-                            onDemoteLead(member.id, selectedLeadId);
-                            onClose();
-                          }
-                        }}
-                        className="px-3 py-1.5 bg-[#2c1b15] disabled:opacity-40 text-white rounded-xl text-xs font-semibold cursor-pointer"
-                      >
-                        Nest as Manager
-                      </button>
                     </div>
                   )}
                 </div>

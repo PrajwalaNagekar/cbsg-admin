@@ -129,6 +129,14 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path={`${ROUTES.KYC_REVIEW}/:customerId`}
+        element={
+          <ProtectedRoute>
+            <KycReviewPage />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Protected Savings Scheme Master */}
       <Route

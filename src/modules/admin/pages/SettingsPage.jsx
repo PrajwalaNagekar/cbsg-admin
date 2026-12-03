@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '../../../components/common/CustomSelect';
-import { X, Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 
 export function SettingsPage() {
-  const [showNotification, setShowNotification] = useState(true);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [incentiveSaved, setIncentiveSaved] = useState(false);
   const [pwdResetSuccess, setPwdResetSuccess] = useState(false);
@@ -30,11 +29,24 @@ export function SettingsPage() {
   // Incentive Settings
   const [emRate, setEmRate] = useState(10);
   const [tlRate, setTlRate] = useState(5);
-  const [customerInvestment, setCustomerInvestment] = useState(10000);
+  const [showIncentiveRule, setShowIncentiveRule] = useState(false);
+  const rulePopoverRef = useRef(null);
 
-  // Dynamic calculations
-  const emIncentive = (Number(customerInvestment || 0) * Number(emRate || 0)) / 100;
-  const tlIncentive = (Number(customerInvestment || 0) * Number(tlRate || 0)) / 100;
+  useEffect(() => {
+    if (!showIncentiveRule) return;
+    const handleOutsideClick = (event) => {
+      if (rulePopoverRef.current && !rulePopoverRef.current.contains(event.target)) {
+        setShowIncentiveRule(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [showIncentiveRule]);
+
+  const exampleEmAmount = (100 * Number(emRate || 0)) / 100;
+  const exampleTlAmount = (100 * Number(tlRate || 0)) / 100;
+  const formatExampleInr = (val) =>
+    `₹${Number.isInteger(val) ? val : val.toFixed(2)}`;
 
   const handleGlobalSave = (e) => {
     e.preventDefault();
@@ -67,31 +79,7 @@ export function SettingsPage() {
         title="Settings"
         className="mb-5"
       />
-      <div className="space-y-5">
-        {/* Top Dismissible Reporting Notification Banner */}
-        {showNotification && (
-          <div className="bg-[#faf6ee] border border-[#eee4d2] rounded-xl px-4 py-2.5 flex items-start justify-between gap-3 text-xs shadow-2xs">
-            <div className="flex items-start gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#c88a29] mt-1 shrink-0" />
-              <div>
-                <p className="font-semibold text-[#2c1b15]">
-                  Rahul Verma now reports to Sneha Iyer
-                </p>
-                <p className="text-[11px] text-[#8f8278]">
-                  Incentive overrides re-routed from next transaction.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowNotification(false)}
-              className="text-[#8f8278] hover:text-[#2c1b15] p-1 rounded-lg transition-colors cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
+      <div className="space-y-5 pb-8">
         {/* Save controls */}
         <div className="flex items-center justify-end">
           <div className="flex items-center gap-2">
@@ -281,7 +269,89 @@ export function SettingsPage() {
 
         {/* Card 3: Incentive Settings (Full Width) */}
         <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-xs space-y-4 text-xs">
-          <h2 className="text-sm font-bold text-[#2c1b15]">Incentive settings</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-[#2c1b15]">Incentive settings</h2>
+
+            <div ref={rulePopoverRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setShowIncentiveRule((prev) => !prev)}
+                aria-label="Incentive rules and example"
+                aria-expanded={showIncentiveRule}
+                title="View incentive calculation rule & example"
+                className={`w-6 h-6 rounded-full border text-xs font-extrabold flex items-center justify-center transition-colors cursor-pointer ${
+                  showIncentiveRule
+                    ? 'bg-[#2c1b15] text-white border-[#2c1b15]'
+                    : 'bg-[#faf6ee] hover:bg-[#f3e7cf] text-[#9e6212] border-[#e0cba4]'
+                }`}
+              >
+                !
+              </button>
+
+              {showIncentiveRule && (
+                <div className="absolute right-0 bottom-8 z-30 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#e0cba4] bg-[#fdfaf4] p-4 shadow-xl text-[11px] text-[#443831] space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#efe4cf] pb-2">
+                    <span className="text-xs font-bold text-[#2c1b15]">
+                      Incentive Rules &amp; ₹100 Example
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowIncentiveRule(false)}
+                      aria-label="Close rule info"
+                      className="text-[#8f8278] hover:text-[#2c1b15] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl bg-white border border-[#efe4cf] p-3 space-y-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#9e6212]">
+                      Example on ₹100 Customer Investment
+                    </p>
+
+                    <div className="space-y-1">
+                      <p className="text-[10.5px] font-semibold text-[#2c1b15]">
+                        1. Under Executive Manager
+                      </p>
+                      <div className="flex items-center justify-between pl-2.5 text-[#61554d]">
+                        <span>Executive Manager ({emRate || 0}%)</span>
+                        <span className="font-bold text-[#2c1b15]">
+                          {formatExampleInr(exampleEmAmount)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pl-2.5 text-[#61554d]">
+                        <span>Team Lead above ({tlRate || 0}%)</span>
+                        <span className="font-bold text-[#2c1b15]">
+                          {formatExampleInr(exampleTlAmount)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-[#f3ede1] pt-1.5 space-y-1">
+                      <p className="text-[10.5px] font-semibold text-[#2c1b15]">
+                        2. Directly Under Team Lead (No Manager)
+                      </p>
+                      <div className="flex items-center justify-between pl-2.5 text-[#61554d]">
+                        <span>Team Lead ({emRate || 0}%)</span>
+                        <span className="font-bold text-[#2c1b15]">
+                          {formatExampleInr(exampleEmAmount)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <ul className="space-y-1 text-[10.5px] text-[#61554d] leading-relaxed list-disc pl-4">
+                    <li>
+                      Each incentive is calculated directly on the customer&apos;s investment, not on the other incentive.
+                    </li>
+                    <li>
+                      Saved rates apply only to new successful investments; past earnings remain unchanged.
+                    </li>
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -308,41 +378,8 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
-              Customer investment (₹)
-            </label>
-            <input
-              type="number"
-              value={customerInvestment}
-              onChange={(e) => setCustomerInvestment(Number(e.target.value))}
-              className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29]"
-            />
-          </div>
-
-          {/* Calculated Output Display */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-            <div>
-              <p className="text-[11px] text-[#8f8278]">EM incentive {emRate}%</p>
-              <p className="text-sm font-bold font-serif text-[#2c1b15] mt-0.5">
-                ₹{emIncentive.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] text-[#8f8278]">TL incentive {tlRate}%</p>
-              <p className="text-sm font-bold font-serif text-[#2c1b15] mt-0.5">
-                ₹{tlIncentive.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-            </div>
-          </div>
-
-          {/* Explanatory Policy Note */}
-          <p className="text-[11px] text-[#8f8278] leading-relaxed">
-            Each incentive is calculated directly on the customer's investment, not on the other incentive. Saved rules apply to new successful investments; previous earnings stay unchanged.
-          </p>
-
           {/* Save Incentives Action Button */}
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex items-center justify-end gap-3 pt-1">
             {incentiveSaved && (
               <span className="text-xs text-[#0d7a3e] font-semibold flex items-center gap-1">
                 <Check className="w-3.5 h-3.5" /> Incentives saved successfully
@@ -351,7 +388,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={handleSaveIncentives}
-              className="px-5 py-2 bg-[#a89f91] hover:bg-[#8f8278] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="px-5 py-2 bg-[#2c1b15] hover:bg-[#432b22] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               Save incentives
             </button>

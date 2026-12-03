@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, X } from 'lucide-react';
+import { Download } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import ReportCard from '../components/ReportCard';
@@ -10,7 +10,6 @@ export function ReportsPage() {
   const [reports] = useState(() => reportsService.getReports());
   const [selectedFormat, setSelectedFormat] = useState('PDF');
   const [activePreviewReport, setActivePreviewReport] = useState(null);
-  const [bannerVisible, setBannerVisible] = useState(true);
 
   const handleExportAll = () => {
     alert(`Exporting complete NBFC Audit Pack (6 Reports) in ${selectedFormat} format... Package generation started.`);
@@ -24,33 +23,6 @@ export function ReportsPage() {
         className="mb-5"
       />
       <div className="space-y-5 max-w-7xl mx-auto pb-16">
-        {/* Top Notification Banner (matching exact screenshot) */}
-        {bannerVisible && (
-          <div className="flex items-start justify-between text-xs py-0.5">
-            <div className="flex items-start gap-2.5">
-              <span className="w-4 h-4 rounded-full border border-[#8f8278] flex items-center justify-center text-[10px] text-[#2c1b15] mt-0.5 shrink-0">
-                ✓
-              </span>
-              <div>
-                <h4 className="text-xs font-bold text-[#2c1b15]">
-                  Rahul Verma now reports to Sneha Iyer
-                </h4>
-                <p className="text-[11px] text-[#8f8278]">
-                  Incentive overrides re-routed from next transaction.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setBannerVisible(false)}
-              className="p-1 text-[#8f8278] hover:text-[#2c1b15] transition-colors cursor-pointer"
-              title="Dismiss notification"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
         {/* Format selector + export */}
         <div className="flex items-center justify-end gap-3">
           <div className="inline-flex p-1 bg-white border border-[#e8e2d5] rounded-xl text-xs shadow-2xs">

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   FileCheck2,
@@ -365,9 +365,11 @@ function ActionMessageModal({
 export function KycReviewPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { customerId: paramCustomerId } = useParams();
   const { record } = location.state || {};
 
-  const isRealRecord = Boolean(record?.customerId);
+  const targetCustomerId = paramCustomerId || record?.customerId || null;
+  const isRealRecord = Boolean(targetCustomerId);
   const [kyc, setKyc] = useState(null);
   const [loading, setLoading] = useState(isRealRecord);
   const [error, setError] = useState('');
@@ -380,19 +382,19 @@ export function KycReviewPage() {
   const [preview, setPreview] = useState(null);
 
   useEffect(() => {
-    if (!record) {
+    if (!targetCustomerId && !record) {
       navigate(ROUTES.KYC_QUEUE, { replace: true });
       return;
     }
 
     if (isRealRecord) {
       kycService
-        .getKycByCustomer(record.customerId)
+        .getKycByCustomer(targetCustomerId)
         .then(setKyc)
         .catch((err) => setError(err.message || 'Failed to load KYC'))
         .finally(() => setLoading(false));
     }
-  }, [record, isRealRecord, navigate]);
+  }, [record, targetCustomerId, isRealRecord, navigate]);
 
   const showToast = (msg, kind = 'success') => {
     if (kind === 'error') {
@@ -466,7 +468,7 @@ export function KycReviewPage() {
     setIsSubmitting(true);
     try {
       const updated = await kycService.approveAllKyc(
-        record.customerId,
+        targetCustomerId,
         message
       );
       setKyc(updated);
@@ -485,7 +487,7 @@ export function KycReviewPage() {
     try {
       const payload = message.trim() ? { message: message.trim() } : {};
       const updated = await kycService.approveSection(
-        record.customerId,
+        targetCustomerId,
         section,
         payload
       );
@@ -518,7 +520,7 @@ export function KycReviewPage() {
     setIsSubmitting(true);
     try {
       const updated = await kycService.rejectSection(
-        record.customerId,
+        targetCustomerId,
         section,
         { rejectionReason: reason, rejectedFields }
       );
@@ -540,7 +542,7 @@ export function KycReviewPage() {
     }
     setIsSubmitting(true);
     try {
-      const updated = await kycService.rejectAll(record.customerId, reason);
+      const updated = await kycService.rejectAll(targetCustomerId, reason);
       setKyc(updated);
       closeActionModal();
       showToast('KYC rejected.');
@@ -583,13 +585,13 @@ export function KycReviewPage() {
   }
 
   const customerName = isRealRecord
-    ? kyc?.customer?.name || record.name || record.customer
-    : record.customer;
+    ? kyc?.customer?.name || record?.name || record?.customer || 'Customer'
+    : record?.customer;
   const customerPhone = isRealRecord
-    ? kyc?.customer?.phone || record.phone
-    : record.phone;
+    ? kyc?.customer?.phone || record?.phone || '—'
+    : record?.phone;
   const customerEmail = isRealRecord ? kyc?.customer?.email : null;
-  const overallStatus = isRealRecord ? kyc?.status : record.kycStatus;
+  const overallStatus = isRealRecord ? kyc?.status : record?.kycStatus;
   const isFinal = ['VERIFIED', 'REJECTED', 'Approved', 'Rejected'].includes(
     overallStatus
   );

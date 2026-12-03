@@ -1,12 +1,44 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Eye, MessageSquare, ArrowUpDown } from 'lucide-react';
 import CustomSelect from '../../../components/common/CustomSelect';
 import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
+import { branchesService } from '../../admin/services/branches.service';
+import { formatBranchLabel } from '../services/team.service';
 
 export function TeamTableView({ members, onSelectMember }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [branchFilter, setBranchFilter] = useState('All');
   const [roleFilter, setRoleFilter] = useState('All');
+  const [branches, setBranches] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    branchesService
+      .getBranches()
+      .then((list) => {
+        if (active) setBranches(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        // Fallback cleanly to branches derived from members
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const branchOptions = useMemo(() => {
+    const fromApi = branches
+      .map((b) => formatBranchLabel(b.name, b.city))
+      .filter((val) => val && val !== '—');
+    const fromMembers = members
+      .map((m) => m.branch)
+      .filter((val) => val && val !== '—');
+    const unique = Array.from(new Set([...fromApi, ...fromMembers]));
+    return [
+      { value: 'All', label: 'All branches' },
+      ...unique.map((branch) => ({ value: branch, label: branch })),
+    ];
+  }, [branches, members]);
 
   const filteredMembers = members.filter((member) => {
     const matchesSearch =
@@ -42,12 +74,7 @@ export function TeamTableView({ members, onSelectMember }) {
             value={branchFilter}
             onChange={setBranchFilter}
             ariaLabel="Filter by branch"
-            options={[
-              { value: 'All', label: 'All branches' },
-              { value: 'Pune', label: 'Pune' },
-              { value: 'Mumbai', label: 'Mumbai' },
-              { value: 'Nagpur', label: 'Nagpur' },
-            ]}
+            options={branchOptions}
             className="bg-white text-xs py-1.5"
           />
 
