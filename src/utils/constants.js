@@ -43,6 +43,7 @@ export const ROUTES = {
   AUDIT_LOG: '/audit-log',
   PROFILE: '/profile',
   SETTINGS: '/settings',
+  DEV: '/dev',
   PRIVACY_POLICY: '/privacy-policy',
   TERMS_AND_CONDITIONS: '/terms-and-conditions',
   DELETE_ACCOUNT: '/delete-account',

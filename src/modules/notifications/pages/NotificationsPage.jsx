@@ -14,7 +14,6 @@ import {
   Loader2,
   RotateCcw,
   Search,
-  Send,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -144,18 +143,6 @@ const formatIstFull = (iso) => {
   });
 };
 
-const INITIAL_COMPOSE = {
-  audience: 'USER',
-  accountModel: 'Customer',
-  accountId: '',
-  topic: '',
-  type: 'INFO',
-  heading: '',
-  body: '',
-  link: '',
-  saveInApp: true,
-};
-
 export function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
   const [pagination, setPagination] = useState({
@@ -181,14 +168,6 @@ export function NotificationsPage() {
 
   // Action loading states
   const [busyId, setBusyId] = useState('');
-
-  // Compose Push Notification Modal
-  const [composeOpen, setComposeOpen] = useState(false);
-  const [composeForm, setComposeForm] = useState(INITIAL_COMPOSE);
-  const [sending, setSending] = useState(false);
-  const [customers, setCustomers] = useState([]);
-  const [agents, setAgents] = useState([]);
-  const [targetsLoading, setTargetsLoading] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -297,27 +276,6 @@ export function NotificationsPage() {
     };
   }, [queryParams]);
 
-  const openComposeModal = async () => {
-    setComposeForm(INITIAL_COMPOSE);
-    setComposeOpen(true);
-
-    if (customers.length === 0 || agents.length === 0) {
-      setTargetsLoading(true);
-      try {
-        const [customerRows, agentRows] = await Promise.all([
-          notificationsService.getTargetCustomers(),
-          notificationsService.getTargetAgents(),
-        ]);
-        setCustomers(customerRows);
-        setAgents(agentRows);
-      } catch {
-        // Non-blocking: broadcast audiences still work even if target list fails
-      } finally {
-        setTargetsLoading(false);
-      }
-    }
-  };
-
   const handleDelete = async (id) => {
     try {
       setBusyId(id);
@@ -328,60 +286,6 @@ export function NotificationsPage() {
       notify.error(err.message || 'Failed to delete notification.');
     } finally {
       setBusyId('');
-    }
-  };
-
-  const handleSendSubmit = async (e) => {
-    e.preventDefault();
-    if (!composeForm.heading.trim() || !composeForm.body.trim()) {
-      notify.error('Title and message are required.');
-      return;
-    }
-    if (composeForm.audience === 'SINGLE' && !composeForm.accountId) {
-      notify.error('Select a target customer or agent.');
-      return;
-    }
-    if (composeForm.audience === 'TOPIC' && !composeForm.topic.trim()) {
-      notify.error('Enter an FCM topic name.');
-      return;
-    }
-
-    try {
-      setSending(true);
-      const payload = {
-        heading: composeForm.heading.trim(),
-        body: composeForm.body.trim(),
-        type: composeForm.type,
-        audience: composeForm.audience,
-        saveInApp: composeForm.saveInApp,
-        ...(composeForm.link.trim() ? { link: composeForm.link.trim() } : {}),
-        ...(composeForm.audience === 'SINGLE'
-          ? {
-              accountModel: composeForm.accountModel,
-              accountId: composeForm.accountId,
-            }
-          : {}),
-        ...(composeForm.audience === 'TOPIC'
-          ? { topic: composeForm.topic.trim() }
-          : {}),
-      };
-
-      const result = await notificationsService.sendNotification(payload);
-      const sentCount = result?.push?.sentCount || 0;
-      const reason = result?.push?.reason;
-      notify.success(
-        sentCount > 0
-          ? `Notification sent & delivered to ${sentCount} device(s).`
-          : reason
-            ? `Notification saved (${reason}).`
-            : 'Notification sent successfully.'
-      );
-      setComposeOpen(false);
-      await fetchList({ isRefresh: true });
-    } catch (err) {
-      notify.error(err.message || 'Failed to send notification.');
-    } finally {
-      setSending(false);
     }
   };
 
@@ -528,15 +432,6 @@ export function NotificationsPage() {
               />
               <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
             </button>
-
-            <button
-              type="button"
-              onClick={openComposeModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>Send notification</span>
-            </button>
           </>
         }
         className="mb-5"
@@ -570,7 +465,7 @@ export function NotificationsPage() {
             </div>
             <h3 className="text-sm font-bold text-[#2c1b15]">No notifications found</h3>
             <p className="text-xs text-[#7a6e67] max-w-sm mx-auto">
-              Try clearing your filters or send a new push notification to customers or field staff.
+              Try clearing your filters or check back when new notifications arrive.
             </p>
             {hasActiveFilters && (
               <button
@@ -700,216 +595,6 @@ export function NotificationsPage() {
           </div>
         )}
       </div>
-
-      {/* Send Push Notification Modal */}
-      {composeOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/45 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-[#ded8cb] overflow-hidden">
-            <div className="px-6 py-4 bg-linear-to-r from-[#2c1b15] to-[#4a2f24] text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <Send className="w-4 h-4 text-[#f5bc5b]" />
-                <h3 className="text-sm font-bold">Send Push Notification</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setComposeOpen(false)}
-                className="p-1 rounded-lg text-white/70 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSendSubmit} className="p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-[#2c1b15] mb-1">
-                    Target Audience
-                  </label>
-                  <CustomSelect
-                    variant="surface"
-                    value={composeForm.audience}
-                    onChange={(val) =>
-                      setComposeForm((prev) => ({
-                        ...prev,
-                        audience: val,
-                        accountId: '',
-                      }))
-                    }
-                    ariaLabel="Target Audience"
-                    options={[
-                      { value: 'USER', label: 'All Customers' },
-                      { value: 'MANAGER', label: 'All Executive Managers' },
-                      { value: 'TEAM_LEAD', label: 'All Team Leads' },
-                      { value: 'STAFF', label: 'All Field Staff' },
-                      { value: 'ADMIN', label: 'Admins' },
-                      { value: 'SINGLE', label: 'Specific User / Agent' },
-                      { value: 'TOPIC', label: 'FCM Topic' },
-                    ]}
-                    className="w-full py-2.5 text-xs"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#2c1b15] mb-1">
-                    Category
-                  </label>
-                  <CustomSelect
-                    variant="surface"
-                    value={composeForm.type}
-                    onChange={(val) =>
-                      setComposeForm((prev) => ({ ...prev, type: val }))
-                    }
-                    ariaLabel="Category"
-                    options={TYPE_OPTIONS.filter((t) => t.value)}
-                    className="w-full py-2.5 text-xs"
-                  />
-                </div>
-              </div>
-
-              {composeForm.audience === 'SINGLE' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-[#2c1b15] mb-1">
-                      Account Type
-                    </label>
-                    <CustomSelect
-                      variant="surface"
-                      value={composeForm.accountModel}
-                      onChange={(val) =>
-                        setComposeForm((prev) => ({
-                          ...prev,
-                          accountModel: val,
-                          accountId: '',
-                        }))
-                      }
-                      ariaLabel="Account Type"
-                      options={['Customer', 'Agent']}
-                      className="w-full py-2.5 text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#2c1b15] mb-1">
-                      Select {composeForm.accountModel}
-                    </label>
-                    <CustomSelect
-                      variant="surface"
-                      value={composeForm.accountId}
-                      onChange={(val) =>
-                        setComposeForm((prev) => ({
-                          ...prev,
-                          accountId: val,
-                        }))
-                      }
-                      disabled={targetsLoading}
-                      ariaLabel={`Select ${composeForm.accountModel}`}
-                      options={[
-                        {
-                          value: '',
-                          label: targetsLoading ? 'Loading...' : 'Choose recipient',
-                        },
-                        ...(composeForm.accountModel === 'Customer' ? customers : agents).map(
-                          (person) => ({
-                            value: person.id || person._id,
-                            label: `${person.name} (${person.phone})`,
-                          }),
-                        ),
-                      ]}
-                      className="w-full py-2.5 text-xs"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {composeForm.audience === 'TOPIC' && (
-                <div>
-                  <label className="block font-bold text-[#2c1b15] mb-1">
-                    FCM Topic Name
-                  </label>
-                  <input
-                    type="text"
-                    value={composeForm.topic}
-                    onChange={(e) =>
-                      setComposeForm((prev) => ({ ...prev, topic: e.target.value }))
-                    }
-                    placeholder="e.g. all_customers"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded8cb] bg-[#faf7f0] text-[#2c1b15] outline-none focus:bg-white focus:border-[#c88a29]"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block font-bold text-[#2c1b15] mb-1">
-                  Notification Title
-                </label>
-                <input
-                  type="text"
-                  value={composeForm.heading}
-                  onChange={(e) =>
-                    setComposeForm((prev) => ({ ...prev, heading: e.target.value }))
-                  }
-                  placeholder="e.g. Monthly Return Credited"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded8cb] bg-[#faf7f0] text-[#2c1b15] outline-none focus:bg-white focus:border-[#c88a29]"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#2c1b15] mb-1">
-                  Message
-                </label>
-                <textarea
-                  rows={3}
-                  value={composeForm.body}
-                  onChange={(e) =>
-                    setComposeForm((prev) => ({ ...prev, body: e.target.value }))
-                  }
-                  placeholder="Write the alert or push notification message..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded8cb] bg-[#faf7f0] text-[#2c1b15] outline-none focus:bg-white focus:border-[#c88a29] resize-none"
-                  required
-                />
-              </div>
-
-              <label className="flex items-center gap-2 text-xs text-[#4f4338] cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={composeForm.saveInApp}
-                  onChange={(e) =>
-                    setComposeForm((prev) => ({
-                      ...prev,
-                      saveInApp: e.target.checked,
-                    }))
-                  }
-                  className="accent-[#c88a29] rounded cursor-pointer"
-                />
-                <span>Also save to in-app notification feed</span>
-              </label>
-
-              <div className="pt-2 border-t border-[#f0ebdF] flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setComposeOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#ded8cb] font-semibold text-[#2c1b15] hover:bg-[#faf7f0] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={sending}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#2c1b15] hover:bg-[#1a0f0b] text-white font-bold cursor-pointer disabled:opacity-60"
-                >
-                  {sending ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Send className="w-3.5 h-3.5 text-[#f5bc5b]" />
-                  )}
-                  <span>{sending ? 'Sending...' : 'Send Notification'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </DashboardLayout>
   );
 }

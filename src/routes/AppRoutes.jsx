@@ -23,6 +23,7 @@ import AuditLogPage from '../modules/admin/pages/AuditLogPage';
 import ProfilePage from '../modules/dashboard/pages/ProfilePage';
 import SettingsPage from '../modules/dashboard/pages/SettingsPage';
 import NotificationsPage from '../modules/notifications/pages/NotificationsPage';
+import DevPage from '../modules/dev/pages/DevPage';
 import PrivacyPolicyPage from '../modules/legal/pages/PrivacyPolicyPage';
 import TermsConditionsPage from '../modules/legal/pages/TermsConditionsPage';
 import DeleteAccountPage from '../modules/legal/pages/DeleteAccountPage';
@@ -307,6 +308,16 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <SettingsPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Protected Developer Tools */}
+      <Route
+        path={ROUTES.DEV}
+        element={
+          <ProtectedRoute>
+            <DevPage />
           </ProtectedRoute>
         }
       />

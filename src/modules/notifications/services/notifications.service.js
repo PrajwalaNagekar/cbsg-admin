@@ -48,9 +48,10 @@ export const notificationsService = {
     return data?.data;
   },
 
-  async getTargetCustomers() {
+  async getTargetCustomers(search = '') {
+    const trimmed = typeof search === 'string' ? search.trim() : '';
     const { data } = await api.get('/admin/customers', {
-      params: { page: 1, limit: 50 },
+      params: { page: 1, limit: 50, ...(trimmed ? { search: trimmed } : {}) },
     });
     return data?.data?.customers || [];
   },
