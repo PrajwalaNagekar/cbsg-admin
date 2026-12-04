@@ -1,14 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Eye, MessageSquare, ArrowUpDown } from 'lucide-react';
+import {
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  MessageSquare,
+  Search,
+  X,
+} from 'lucide-react';
 import CustomSelect from '../../../components/common/CustomSelect';
 import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 import { branchesService } from '../../admin/services/branches.service';
 import { formatBranchLabel } from '../services/team.service';
 
+const PAGE_SIZE = 10;
+
 export function TeamTableView({ members, onSelectMember }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [branchFilter, setBranchFilter] = useState('All');
   const [roleFilter, setRoleFilter] = useState('All');
+  const [page, setPage] = useState(1);
   const [branches, setBranches] = useState([]);
 
   useEffect(() => {
@@ -40,30 +51,68 @@ export function TeamTableView({ members, onSelectMember }) {
     ];
   }, [branches, members]);
 
-  const filteredMembers = members.filter((member) => {
-    const matchesSearch =
-      member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      member.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      member.branch.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesBranch = branchFilter === 'All' || member.branch === branchFilter;
-    const matchesRole = roleFilter === 'All' || member.role === roleFilter;
-    return matchesSearch && matchesBranch && matchesRole;
-  });
+  const filteredMembers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return members.filter((member) => {
+      const matchesSearch =
+        !q ||
+        member.name.toLowerCase().includes(q) ||
+        member.code.toLowerCase().includes(q) ||
+        (member.phone || '').toLowerCase().includes(q) ||
+        member.branch.toLowerCase().includes(q);
+      const matchesBranch = branchFilter === 'All' || member.branch === branchFilter;
+      const matchesRole = roleFilter === 'All' || member.role === roleFilter;
+      return matchesSearch && matchesBranch && matchesRole;
+    });
+  }, [members, searchQuery, branchFilter, roleFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredMembers.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedMembers = filteredMembers.slice(startIndex, startIndex + PAGE_SIZE);
+  const rangeStart = filteredMembers.length === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredMembers.length);
+
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
+
+  const handleBranchChange = (value) => {
+    setBranchFilter(value);
+    setPage(1);
+  };
+
+  const handleRoleChange = (value) => {
+    setRoleFilter(value);
+    setPage(1);
+  };
 
   return (
+    <div className="space-y-4">
     <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-xs overflow-hidden">
       {/* Controls Bar */}
       <div className="p-4 border-b border-[#e8e2d5] flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-[#faf8f4]">
         {/* Search Input */}
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8f8278]" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8f8278] pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search member name, code, branch..."
-            className="w-full pl-9 pr-3 py-1.5 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] placeholder-[#a2958b] focus:outline-none focus:border-[#9e6212] transition-colors"
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder="Search name, code, phone, branch..."
+            className="w-full pl-9 pr-8 py-1.5 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] placeholder-[#a2958b] focus:outline-none focus:border-[#9e6212] transition-colors"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => handleSearchChange('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8f8278] hover:text-[#2c1b15] cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
         {/* Dropdown Filters */}
@@ -72,7 +121,7 @@ export function TeamTableView({ members, onSelectMember }) {
           <CustomSelect
             variant="surface"
             value={branchFilter}
-            onChange={setBranchFilter}
+            onChange={handleBranchChange}
             ariaLabel="Filter by branch"
             options={branchOptions}
             className="bg-white text-xs py-1.5"
@@ -82,7 +131,7 @@ export function TeamTableView({ members, onSelectMember }) {
           <CustomSelect
             variant="surface"
             value={roleFilter}
-            onChange={setRoleFilter}
+            onChange={handleRoleChange}
             ariaLabel="Filter by role"
             options={[
               { value: 'All', label: 'All roles' },
@@ -101,6 +150,7 @@ export function TeamTableView({ members, onSelectMember }) {
           <thead>
             <tr className="border-b border-[#e8e2d5] bg-[#fbf9f5] text-[10.5px] uppercase tracking-wider text-[#8f8278] font-bold">
               <th className="py-3 px-4">Member</th>
+              <th className="py-3 px-4">Phone</th>
               <th className="py-3 px-4">Role</th>
               <th className="py-3 px-4">Branch</th>
               <th className="py-3 px-4">Reports To</th>
@@ -116,14 +166,14 @@ export function TeamTableView({ members, onSelectMember }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#f2ede4] text-xs">
-            {filteredMembers.length === 0 ? (
+            {paginatedMembers.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-8 text-center text-xs text-[#8f8278]">
+                <td colSpan={10} className="py-8 text-center text-xs text-[#8f8278]">
                   No team members matching your search or filters.
                 </td>
               </tr>
             ) : (
-              filteredMembers.map((member) => (
+              paginatedMembers.map((member) => (
                 <tr
                   key={member.id}
                   className="hover:bg-[#faf7f2] transition-colors group cursor-pointer"
@@ -144,6 +194,11 @@ export function TeamTableView({ members, onSelectMember }) {
                         <div className="text-[10.5px] text-[#8f8278]">{member.code}</div>
                       </div>
                     </div>
+                  </td>
+
+                  {/* Phone */}
+                  <td className="py-3 px-4 font-mono text-[#5e5148] whitespace-nowrap">
+                    {member.phone || '—'}
                   </td>
 
                   {/* Role */}
@@ -217,6 +272,75 @@ export function TeamTableView({ members, onSelectMember }) {
           </tbody>
         </table>
       </SmoothTableContainer>
+    </div>
+
+    {/* Pagination */}
+    {filteredMembers.length > 0 && (
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
+        <p className="text-[11px] font-medium text-[#8a6d3b]">
+          Showing{' '}
+          <span className="font-bold text-[#2c1b15]">
+            {rangeStart}–{rangeEnd}
+          </span>{' '}
+          of <span className="font-bold text-[#2c1b15]">{filteredMembers.length}</span> members
+        </p>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={safePage <= 1}
+            aria-label="Previous page"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          {Array.from({ length: totalPages }, (_, i) => i + 1)
+            .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
+            .reduce((acc, n, idx, arr) => {
+              if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
+              acc.push(n);
+              return acc;
+            }, [])
+            .map((item, idx) =>
+              item === '…' ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="px-1 text-[11px] font-semibold text-[#8a6d3b]"
+                >
+                  …
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setPage(item)}
+                  aria-label={`Page ${item}`}
+                  aria-current={item === safePage ? 'page' : undefined}
+                  className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    item === safePage
+                      ? 'bg-[#2c1b15] text-white shadow-xs'
+                      : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
+                  }`}
+                >
+                  {item}
+                </button>
+              )
+            )}
+
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={safePage >= totalPages}
+            aria-label="Next page"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    )}
     </div>
   );
 }

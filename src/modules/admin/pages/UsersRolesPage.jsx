@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -27,13 +27,51 @@ const STATUS_OPTIONS = [
 ];
 
 export function UsersRolesPage() {
-  const [users, setUsers] = useState(() => usersService.getUsers());
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [page, setPage] = useState(1);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const loadUsers = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const data = await usersService.getUsers();
+      setUsers(data);
+    } catch (err) {
+      setError(err.message || 'Failed to load staff users.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    usersService
+      .getUsers()
+      .then((data) => {
+        if (active) {
+          setUsers(data);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load staff users.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Filtered users
   const filteredUsers = useMemo(() => {
@@ -41,14 +79,15 @@ export function UsersRolesPage() {
     return users.filter((user) => {
       const matchesSearch =
         !q ||
-        user.name.toLowerCase().includes(q) ||
-        user.email.toLowerCase().includes(q) ||
-        user.role.toLowerCase().includes(q);
+        (user.name || '').toLowerCase().includes(q) ||
+        (user.email || '').toLowerCase().includes(q) ||
+        (user.phone || '').toLowerCase().includes(q) ||
+        (user.role || '').toLowerCase().includes(q);
 
       const matchesStatus =
         statusFilter === 'All'
           ? true
-          : user.status.toLowerCase() === statusFilter.toLowerCase();
+          : (user.status || '').toLowerCase() === statusFilter.toLowerCase();
 
       return matchesSearch && matchesStatus;
     });
@@ -71,24 +110,48 @@ export function UsersRolesPage() {
     setPage(1);
   };
 
-  const handleAddUser = (newUser) => {
-    setUsers((prev) => usersService.addUser(prev, newUser));
+  const handleAddUser = async (payload) => {
+    const created = await usersService.createUser(payload);
+    setUsers((prev) => [created, ...prev]);
+    notify.success(`Created ${created.name}.`);
+    return created;
   };
 
-  const handleUpdateUser = (id, updates) => {
-    setUsers((prev) => usersService.updateUser(prev, id, updates));
-    setEditingUser(null);
+  const handleUpdateUser = async (id, updates) => {
+    const updated = await usersService.updateUser(id, updates);
+    setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
+    notify.success(`Updated ${updated.name}.`);
+    return updated;
   };
 
-  const handleToggleStatus = (id) => {
-    setUsers((prev) => usersService.toggleStatus(prev, id));
+  const handleToggleStatus = async (id) => {
+    try {
+      setTogglingId(id);
+      const updated = await usersService.toggleStatus(id);
+      setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
+      notify.success(
+        `${updated.name} ${updated.status === 'Active' ? 'enabled' : 'disabled'}.`
+      );
+    } catch (err) {
+      notify.error(err.message || 'Failed to update status.');
+    } finally {
+      setTogglingId(null);
+    }
   };
 
-  const handleDeleteUser = () => {
+  const handleDeleteUser = async () => {
     if (!pendingDelete) return;
-    setUsers((prev) => usersService.deleteUser(prev, pendingDelete.id));
-    notify.success(`Deleted ${pendingDelete.name}.`);
-    setPendingDelete(null);
+    try {
+      setDeleting(true);
+      await usersService.deleteUser(pendingDelete.id);
+      setUsers((prev) => prev.filter((u) => u.id !== pendingDelete.id));
+      notify.success(`Deleted ${pendingDelete.name}.`);
+      setPendingDelete(null);
+    } catch (err) {
+      notify.error(err.message || 'Failed to delete staff user.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const columns = [
@@ -99,15 +162,22 @@ export function UsersRolesPage() {
       cellClassName: 'pr-4',
       render: (user) => (
         <div className="flex items-center gap-3">
-          <img
-            src={user.avatar}
-            alt={user.name}
-            className="w-9 h-9 rounded-full object-cover border border-[#e8e2d5]"
-          />
+          {user.photo ? (
+            <img
+              src={user.photo}
+              alt={user.name}
+              className="w-9 h-9 rounded-full object-cover border border-[#e8e2d5]"
+            />
+          ) : (
+            <div className="w-9 h-9 rounded-full bg-[#2c1b15] text-[#cca04b] text-xs font-bold flex items-center justify-center shrink-0">
+              {(user.name || 'S').charAt(0).toUpperCase()}
+            </div>
+          )}
           <div>
             <p className="font-bold text-[#2c1b15] leading-tight">{user.name}</p>
             <p className="text-[11px] text-[#8f8278] font-mono mt-0.5">
               {user.email}
+              {user.phone ? ` · ${user.phone}` : ''}
             </p>
           </div>
         </div>
@@ -166,10 +236,11 @@ export function UsersRolesPage() {
           </button>
           <button
             type="button"
+            disabled={togglingId === user.id}
             onClick={() => handleToggleStatus(user.id)}
             title={user.status === 'Active' ? 'Disable user' : 'Enable user'}
             aria-label={`${user.status === 'Active' ? 'Disable' : 'Enable'} ${user.name}`}
-            className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+            className={`p-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
               user.status === 'Active'
                 ? 'bg-white hover:bg-stone-50 border-[#e8e2d5] text-[#61554d] hover:text-[#2c1b15]'
                 : 'bg-[#e7f7ed] hover:bg-[#d5f0de] border-[#c7ebd5] text-[#0d7a3e]'
@@ -245,18 +316,29 @@ export function UsersRolesPage() {
         className="mb-5"
       />
       <div className="space-y-4">
+        {error && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+            {error}
+            <button type="button" className="ml-2 underline cursor-pointer" onClick={loadUsers}>
+              Retry
+            </button>
+          </div>
+        )}
+
         {/* Staff Directory Table */}
         <div>
           <h2 className="text-sm font-bold text-[#2c1b15] mb-3">Staff directory</h2>
           <DataTable
             columns={columns}
             data={paginatedUsers}
+            loading={loading}
+            loadingMessage="Loading staff users..."
             emptyMessage="No staff users found matching your criteria."
           />
         </div>
 
         {/* Pagination */}
-        {filteredUsers.length > 0 && (
+        {!loading && filteredUsers.length > 0 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
             <p className="text-[11px] font-medium text-[#8a6d3b]">
               Showing{' '}
@@ -362,10 +444,11 @@ export function UsersRolesPage() {
               </button>
               <button
                 type="button"
+                disabled={deleting}
                 onClick={handleDeleteUser}
-                className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                Delete
+                {deleting ? 'Deleting…' : 'Delete'}
               </button>
             </div>
           </div>

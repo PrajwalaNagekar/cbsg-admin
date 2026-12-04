@@ -1,93 +1,170 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import { LoadingState } from '../../../components/common/Loader';
 import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 import { incentivesService } from '../services/incentives.service';
 
 const PAGE_SIZE = 10;
 
+const EMPTY_METRICS = {
+  accrued: '₹0.00',
+  rawAccrued: 0,
+  payable: '₹0.00',
+  rawPayable: 0,
+  paid: '₹0.00',
+  rawPaid: 0,
+};
+
 export function IncentiveLedgerPage() {
-  const [transactions] = useState(() => incentivesService.getTransactions());
-  const [metrics] = useState(() => incentivesService.getMetrics());
+  const [entries, setEntries] = useState([]);
+  const [metrics, setMetrics] = useState(EMPTY_METRICS);
+  const [filteredMetrics, setFilteredMetrics] = useState(EMPTY_METRICS);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  const hasSearch = Boolean(searchQuery.trim());
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-  // Filter transactions by search query
-  const filteredTransactions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return transactions;
-
-    return transactions.filter((tx) =>
-      [tx.beneficiary, tx.source, tx.kind, tx.status, tx.date, tx.amount]
-        .filter(Boolean)
-        .some((val) => String(val).toLowerCase().includes(q))
-    );
-  }, [transactions, searchQuery]);
-
-  // Calculate dynamic metrics when searching
-  const currentPayable = useMemo(
-    () =>
-      filteredTransactions
-        .filter((tx) => tx.status === 'Payable')
-        .reduce((sum, tx) => sum + tx.rawAmount, 0),
-    [filteredTransactions]
+  const fetchLedger = useCallback(
+    async ({ isRefresh = false } = {}) => {
+      if (isRefresh) setRefreshing(true);
+      setError('');
+      try {
+        const res = await incentivesService.getLedger({
+          page,
+          limit: PAGE_SIZE,
+          search: debouncedSearch,
+        });
+        setEntries(res.entries);
+        setMetrics(res.metrics);
+        setFilteredMetrics(res.filteredMetrics);
+        setPagination(res.pagination);
+      } catch (err) {
+        setError(err.message || 'Failed to load incentive ledger.');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [page, debouncedSearch]
   );
 
-  const currentPaid = useMemo(
-    () =>
-      filteredTransactions
-        .filter((tx) => tx.status === 'Paid')
-        .reduce((sum, tx) => sum + tx.rawAmount, 0),
-    [filteredTransactions]
-  );
+  useEffect(() => {
+    let active = true;
+    incentivesService
+      .getLedger({
+        page,
+        limit: PAGE_SIZE,
+        search: debouncedSearch,
+      })
+      .then((res) => {
+        if (!active) return;
+        setEntries(res.entries);
+        setMetrics(res.metrics);
+        setFilteredMetrics(res.filteredMetrics);
+        setPagination(res.pagination);
+        setError('');
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load incentive ledger.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedTransactions = filteredTransactions.slice(startIndex, startIndex + PAGE_SIZE);
-  const rangeStart = filteredTransactions.length === 0 ? 0 : startIndex + 1;
-  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredTransactions.length);
+    return () => {
+      active = false;
+    };
+  }, [page, debouncedSearch]);
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
     setPage(1);
   };
 
+  const hasSearch = Boolean(debouncedSearch);
+  const totalCount = pagination.total || 0;
+  const totalPages = Math.max(1, pagination.totalPages || 0);
+  const safePage = Math.min(page, totalPages);
+  const rangeStart = totalCount === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, totalCount);
+
   return (
     <DashboardLayout>
       <PageHeader
         crumbs={['Home', 'Team & Incentives', 'Incentive Ledger']}
         title="Incentive ledger"
-        subtitle={`${filteredTransactions.length} of ${transactions.length} incentive entries`}
+        subtitle={`${totalCount} incentive entr${totalCount === 1 ? 'y' : 'ies'}`}
         actions={
-          <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search beneficiary, source, kind, status"
-              aria-label="Search incentive ledger"
-              className="w-full bg-white/10 text-white placeholder:text-white/50 text-xs rounded-full border border-white/20 pl-9 pr-8 py-2 outline-none backdrop-blur-sm focus:border-white/40"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => handleSearchChange('')}
-                aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full sm:w-72">
+              <Search className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="Search beneficiary, source, kind, status"
+                aria-label="Search incentive ledger"
+                className="w-full bg-white/10 text-white placeholder:text-white/50 text-xs rounded-full border border-white/20 pl-9 pr-8 py-2 outline-none backdrop-blur-sm focus:border-white/40"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => fetchLedger({ isRefresh: true })}
+              disabled={refreshing || loading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-white hover:bg-white/20 transition-colors backdrop-blur-sm cursor-pointer disabled:opacity-60"
+            >
+              <RotateCcw
+                className={`w-3.5 h-3.5 text-[#f3e6d4] ${refreshing ? 'animate-spin' : ''}`}
+              />
+              <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
           </div>
         }
         className="mb-5"
       />
+
       <div className="space-y-5 max-w-7xl mx-auto pb-16">
+        {error && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-3">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => fetchLedger({ isRefresh: true })}
+              className="underline font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {/* 3 Summary Metrics Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {/* Card 1: ACCRUED */}
@@ -104,9 +181,7 @@ export function IncentiveLedgerPage() {
               Payable
             </span>
             <div className="text-2xl font-bold text-[#2d1808] mt-1">
-              {!hasSearch
-                ? metrics.payable
-                : `₹${currentPayable.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
+              {hasSearch ? filteredMetrics.payable : metrics.payable}
             </div>
           </div>
 
@@ -116,88 +191,90 @@ export function IncentiveLedgerPage() {
               Paid
             </span>
             <div className="text-2xl font-bold text-[#2c1b15] mt-1">
-              {!hasSearch
-                ? metrics.paid
-                : `₹${currentPaid.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
+              {hasSearch ? filteredMetrics.paid : metrics.paid}
             </div>
           </div>
         </div>
 
         {/* Incentive Ledger Table */}
         <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs overflow-hidden">
-          <SmoothTableContainer>
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#f0eae0] text-[10.5px] uppercase tracking-wider text-[#8f8278] font-bold">
-                  <th className="py-3.5 px-4 font-semibold">Date</th>
-                  <th className="py-3.5 px-4 font-semibold">Beneficiary</th>
-                  <th className="py-3.5 px-4 font-semibold">Source</th>
-                  <th className="py-3.5 px-4 font-semibold">Kind</th>
-                  <th className="py-3.5 px-4 font-semibold">Amount</th>
-                  <th className="py-3.5 px-4 font-semibold text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f7f2ea] text-xs">
-                {paginatedTransactions.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-xs text-[#8f8278]">
-                      No incentive ledger records found.
-                    </td>
+          {loading ? (
+            <div className="py-16">
+              <LoadingState label="Loading incentive ledger..." />
+            </div>
+          ) : (
+            <SmoothTableContainer>
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#f0eae0] text-[10.5px] uppercase tracking-wider text-[#8f8278] font-bold">
+                    <th className="py-3.5 px-4 font-semibold">Date</th>
+                    <th className="py-3.5 px-4 font-semibold">Beneficiary</th>
+                    <th className="py-3.5 px-4 font-semibold">Source</th>
+                    <th className="py-3.5 px-4 font-semibold">Kind</th>
+                    <th className="py-3.5 px-4 font-semibold">Amount</th>
+                    <th className="py-3.5 px-4 font-semibold text-right">Status</th>
                   </tr>
-                ) : (
-                  paginatedTransactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-[#faf7f2] transition-colors">
-                      {/* Date */}
-                      <td className="py-3 px-4 text-[#443831] font-normal whitespace-nowrap">
-                        {tx.date}
-                      </td>
-
-                      {/* Beneficiary */}
-                      <td className="py-3 px-4 font-semibold text-[#2c1b15] whitespace-nowrap">
-                        {tx.beneficiary}
-                      </td>
-
-                      {/* Source */}
-                      <td className="py-3 px-4 text-[#443831] whitespace-nowrap">{tx.source}</td>
-
-                      {/* Kind */}
-                      <td className="py-3 px-4 text-[#73665c] font-normal">{tx.kind}</td>
-
-                      {/* Amount */}
-                      <td className="py-3 px-4 font-semibold text-[#2c1b15] whitespace-nowrap">
-                        {tx.amount}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
-                            tx.status === 'Payable'
-                              ? 'bg-[#fef4e6] text-[#b86200] border border-[#fde4c4]'
-                              : 'bg-[#e7f7ed] text-[#0d7a3e] border border-[#c3eed4]'
-                          }`}
-                        >
-                          {tx.status}
-                        </span>
+                </thead>
+                <tbody className="divide-y divide-[#f7f2ea] text-xs">
+                  {entries.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-xs text-[#8f8278]">
+                        {hasSearch
+                          ? 'No incentive ledger records found matching your search.'
+                          : 'No incentive ledger records yet.'}
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </SmoothTableContainer>
+                  ) : (
+                    entries.map((tx) => (
+                      <tr key={tx.id} className="hover:bg-[#faf7f2] transition-colors">
+                        <td className="py-3 px-4 text-[#443831] font-normal whitespace-nowrap">
+                          {tx.date}
+                        </td>
+                        <td className="py-3 px-4 font-semibold text-[#2c1b15] whitespace-nowrap">
+                          <span>{tx.beneficiary}</span>
+                          {tx.beneficiaryRole && (
+                            <span className="ml-1.5 text-[10px] font-normal text-[#8f8278]">
+                              · {tx.beneficiaryRole}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-[#443831] whitespace-nowrap">{tx.source}</td>
+                        <td className="py-3 px-4 text-[#73665c] font-normal whitespace-nowrap">
+                          {tx.kind}
+                        </td>
+                        <td className="py-3 px-4 font-semibold text-[#2c1b15] whitespace-nowrap">
+                          {tx.amount}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                              tx.status === 'Payable'
+                                ? 'bg-[#fef4e6] text-[#b86200] border border-[#fde4c4]'
+                                : 'bg-[#e7f7ed] text-[#0d7a3e] border border-[#c3eed4]'
+                            }`}
+                          >
+                            {tx.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </SmoothTableContainer>
+          )}
         </div>
 
         {/* Pagination */}
-        {filteredTransactions.length > 0 && (
+        {!loading && totalCount > 0 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
             <p className="text-[11px] font-medium text-[#8a6d3b]">
               Showing{' '}
               <span className="font-bold text-[#2c1b15]">
                 {rangeStart}–{rangeEnd}
               </span>{' '}
-              of <span className="font-bold text-[#2c1b15]">{filteredTransactions.length}</span>{' '}
-              entries
+              of <span className="font-bold text-[#2c1b15]">{totalCount}</span>{' '}
+              entr{totalCount === 1 ? 'y' : 'ies'}
             </p>
 
             <div className="flex items-center gap-1.5">

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import useAuth from '../../modules/auth/hooks/useAuth';
 import { ROUTES } from '../../utils/constants';
+import { hasPagePermission } from '../../utils/permissions';
 import {
   KYC_UPDATED_EVENT,
   kycService,
@@ -12,9 +14,13 @@ const DEFAULT_BADGES = {
 let cachedPendingKycCount = null;
 
 export function useSidebarBadges(overrides = {}) {
+  const { user } = useAuth();
+  const canViewKyc = hasPagePermission(user, 'kyc-queue', 'view');
   const [pendingKycCount, setPendingKycCount] = useState(cachedPendingKycCount);
 
   useEffect(() => {
+    if (!canViewKyc) return undefined;
+
     let active = true;
 
     const refresh = () => {
@@ -46,7 +52,7 @@ export function useSidebarBadges(overrides = {}) {
       active = false;
       window.removeEventListener(KYC_UPDATED_EVENT, handleKycUpdated);
     };
-  }, []);
+  }, [canViewKyc]);
 
   return useMemo(() => {
     const badges = { ...DEFAULT_BADGES };

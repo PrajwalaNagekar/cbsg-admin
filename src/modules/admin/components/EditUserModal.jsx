@@ -2,44 +2,57 @@ import React, { useState } from 'react';
 import { Check, UserCheck, X } from 'lucide-react';
 import CustomSelect from '../../../components/common/CustomSelect';
 import PageAccessSelector from './PageAccessSelector';
-import {
-  ADMIN_PAGE_GROUPS,
-  normalizePermissions,
-  summarizePermissions,
-} from '../services/users.service';
+import { normalizePermissions } from '../services/users.service';
+import { notify } from '../../../utils/notify';
 
 export function EditUserModal({ isOpen, onClose, user, onUpdateUser }) {
   const [formData, setFormData] = useState({
     name: user?.name || '',
     email: user?.email || '',
+    phone: user?.phone || '',
+    password: '',
     role: user?.role || '',
     permissions: normalizePermissions(user?.permissions),
     status: user?.status || 'Active',
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
   if (!isOpen || !user) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const { summary } = summarizePermissions(formData.permissions);
-    const modules = ADMIN_PAGE_GROUPS.filter((g) =>
-      g.pages.some(
-        (p) => formData.permissions[p.id]?.view || formData.permissions[p.id]?.edit
-      )
-    ).map((g) => g.group);
-
-    onUpdateUser(user.id, {
-      ...formData,
+    const payload = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
       role: formData.role.trim(),
-      pageAccess: summary,
-      modules,
-    });
-    setSuccess(true);
-    setTimeout(() => {
-      setSuccess(false);
-      onClose();
-    }, 700);
+      status: formData.status,
+      permissions: formData.permissions,
+    };
+
+    if (formData.password.trim()) {
+      payload.password = formData.password.trim();
+    }
+
+    setIsSubmitting(true);
+    setError('');
+
+    try {
+      await onUpdateUser(user.id, payload);
+      setSuccess(true);
+      setTimeout(() => {
+        setSuccess(false);
+        onClose();
+      }, 700);
+    } catch (err) {
+      const msg = err.message || 'Failed to update staff user.';
+      setError(msg);
+      notify.error(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -73,12 +86,18 @@ export function EditUserModal({ isOpen, onClose, user, onUpdateUser }) {
                 <Check className="w-6 h-6" />
               </div>
               <h4 className="text-sm font-bold text-[#2c1b15]">Staff User Updated</h4>
-              <p className="text-xs text-[#8f8278]">Role permissions modified successfully.</p>
+              <p className="text-xs text-[#8f8278]">Role permissions saved successfully.</p>
             </div>
           ) : (
             <>
               <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {error && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                    {error}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                   <div>
                     <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
                       Full Name *
@@ -101,6 +120,22 @@ export function EditUserModal({ isOpen, onClose, user, onUpdateUser }) {
                       required
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                      Mobile Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      pattern="[6-9][0-9]{9}"
+                      maxLength={10}
+                      placeholder="10-digit mobile"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29]"
                     />
                   </div>
@@ -132,6 +167,20 @@ export function EditUserModal({ isOpen, onClose, user, onUpdateUser }) {
                       className="w-full bg-white text-xs"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                      Reset Password (Optional)
+                    </label>
+                    <input
+                      type="password"
+                      minLength={8}
+                      placeholder="Leave blank to keep current"
+                      value={formData.password}
+                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29]"
+                    />
+                  </div>
                 </div>
 
                 <PageAccessSelector
@@ -152,9 +201,10 @@ export function EditUserModal({ isOpen, onClose, user, onUpdateUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#2c1b15] hover:bg-[#432b22] text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-5 py-2 bg-[#2c1b15] hover:bg-[#432b22] text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-60"
                 >
-                  Save Changes
+                  {isSubmitting ? 'Saving…' : 'Save Changes'}
                 </button>
               </div>
             </>

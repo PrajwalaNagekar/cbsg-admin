@@ -241,6 +241,68 @@ export const dashboardService = {
     const { data } = await api.get('/admin/dashboard');
     return mapDashboardResponse(data?.data || {});
   },
+
+  async getCollectionTrends({
+    range = '14d',
+    startDate,
+    endDate,
+    branchId = 'all',
+    paymentType = 'all',
+  } = {}) {
+    const params = { range };
+    if (range === 'custom' && startDate && endDate) {
+      params.startDate = startDate;
+      params.endDate = endDate;
+    }
+    if (branchId && branchId !== 'all') params.branchId = branchId;
+    if (paymentType && paymentType !== 'all') params.paymentType = paymentType;
+
+    const { data } = await api.get('/admin/collection-trends', { params });
+    const payload = data?.data || {};
+    const summary = payload.summary || {};
+
+    return {
+      range: payload.range || range,
+      startDate: payload.startDate || '',
+      endDate: payload.endDate || '',
+      totalDays: Number(payload.totalDays || 0),
+      summary: {
+        totalAmount: formatCurrency(summary.totalAmount || 0),
+        rawTotalAmount: Number(summary.totalAmount || 0),
+        totalDeposits: Number(summary.totalDeposits || 0),
+        dailyAverage: formatCurrency(Math.round(summary.dailyAverage || 0)),
+        rawDailyAverage: Number(summary.dailyAverage || 0),
+        todayAmount: formatCurrency(summary.todayAmount || 0),
+        rawTodayAmount: Number(summary.todayAmount || 0),
+        todayCount: Number(summary.todayCount || 0),
+        peakDay: summary.peakDay
+          ? {
+              ...summary.peakDay,
+              formattedAmount: formatCurrency(summary.peakDay.amount || 0),
+            }
+          : null,
+        growthPct: summary.growthPct ?? null,
+      },
+      series: Array.isArray(payload.series)
+        ? payload.series.map((entry) => ({
+            ...entry,
+            amount: Number(entry.amount || 0),
+            value: Number(entry.value || 0),
+            count: Number(entry.count || 0),
+          }))
+        : [],
+      byPaymentType: Array.isArray(payload.byPaymentType) ? payload.byPaymentType : [],
+      byBranch: Array.isArray(payload.byBranch) ? payload.byBranch : [],
+      branches: Array.isArray(payload.branches) ? payload.branches : [],
+      recentDeposits: Array.isArray(payload.recentDeposits)
+        ? payload.recentDeposits.map((tx) => ({
+            ...tx,
+            time: formatIstDateTime(tx.createdAt),
+            formattedAmount: formatCurrency(tx.amount || 0),
+          }))
+        : [],
+    };
+  },
 };
 
 export default dashboardService;

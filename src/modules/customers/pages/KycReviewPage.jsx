@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  RotateCcw,
   FileCheck2,
   CreditCard,
   Building,
@@ -362,16 +363,22 @@ function ActionMessageModal({
   );
 }
 
+const KYC_REVIEW_CUSTOMER_STORAGE_KEY = 'cbsg_kyc_review_customer_id';
+
 export function KycReviewPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { customerId: paramCustomerId } = useParams();
   const { record } = location.state || {};
 
-  const targetCustomerId = paramCustomerId || record?.customerId || null;
+  const resolvedFromNav = paramCustomerId || record?.customerId || null;
+  const targetCustomerId =
+    resolvedFromNav ||
+    (!record ? sessionStorage.getItem(KYC_REVIEW_CUSTOMER_STORAGE_KEY) : null);
   const isRealRecord = Boolean(targetCustomerId);
   const [kyc, setKyc] = useState(null);
   const [loading, setLoading] = useState(isRealRecord);
+  const [reloading, setReloading] = useState(false);
   const [error, setError] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [actionModal, setActionModal] = useState(null);
@@ -381,19 +388,57 @@ export function KycReviewPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preview, setPreview] = useState(null);
 
+  const handleReload = useCallback(async () => {
+    if (!targetCustomerId) return;
+    setReloading(true);
+    setError('');
+    try {
+      const data = await kycService.getKycByCustomer(targetCustomerId);
+      setKyc(data);
+      toast.success('KYC details reloaded.');
+    } catch (err) {
+      const msg = err.message || 'Failed to load KYC';
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+      setReloading(false);
+    }
+  }, [targetCustomerId]);
+
+  useEffect(() => {
+    if (resolvedFromNav) {
+      sessionStorage.setItem(KYC_REVIEW_CUSTOMER_STORAGE_KEY, resolvedFromNav);
+    }
+  }, [resolvedFromNav]);
+
   useEffect(() => {
     if (!targetCustomerId && !record) {
       navigate(ROUTES.KYC_QUEUE, { replace: true });
       return;
     }
 
-    if (isRealRecord) {
-      kycService
-        .getKycByCustomer(targetCustomerId)
-        .then(setKyc)
-        .catch((err) => setError(err.message || 'Failed to load KYC'))
-        .finally(() => setLoading(false));
-    }
+    if (!isRealRecord) return;
+
+    let active = true;
+    kycService
+      .getKycByCustomer(targetCustomerId)
+      .then((data) => {
+        if (active) {
+          setKyc(data);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load KYC');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [record, targetCustomerId, isRealRecord, navigate]);
 
   const showToast = (msg, kind = 'success') => {
@@ -473,7 +518,7 @@ export function KycReviewPage() {
       );
       setKyc(updated);
       closeActionModal();
-      showToast('All KYC sections approved.');
+      showToast('KYC done successfully. Customer notified.');
       setTimeout(goBack, 1200);
     } catch (err) {
       showToast(err.message || 'Failed to approve KYC', 'error');
@@ -495,7 +540,7 @@ export function KycReviewPage() {
       closeActionModal();
       showToast(
         updated?.status === 'VERIFIED'
-          ? 'All KYC sections approved.'
+          ? 'KYC done successfully. Customer notified.'
           : `${SECTION_META[section].label} approved.`
       );
     } catch (err) {
@@ -526,7 +571,7 @@ export function KycReviewPage() {
       );
       setKyc(updated);
       closeActionModal();
-      showToast(`${SECTION_META[section].label} rejected.`);
+      showToast(`${SECTION_META[section].label} rejected. Customer notified.`);
     } catch (err) {
       showToast(err.message || 'Failed to reject section', 'error');
     } finally {
@@ -545,7 +590,7 @@ export function KycReviewPage() {
       const updated = await kycService.rejectAll(targetCustomerId, reason);
       setKyc(updated);
       closeActionModal();
-      showToast('KYC rejected.');
+      showToast('KYC rejected. Customer notified.');
       setTimeout(goBack, 1200);
     } catch (err) {
       showToast(err.message || 'Failed to reject KYC', 'error');
@@ -638,6 +683,18 @@ export function KycReviewPage() {
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back</span>
             </button>
+            {isRealRecord && (
+              <button
+                type="button"
+                onClick={handleReload}
+                disabled={reloading || loading || isSubmitting}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-medium transition-colors backdrop-blur-sm cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Reload KYC details"
+              >
+                <RotateCcw className={`w-3.5 h-3.5 ${reloading ? 'animate-spin' : ''}`} />
+                <span>{reloading ? 'Reloading…' : 'Reload'}</span>
+              </button>
+            )}
             {isRealRecord && kyc && !allVerified && (
               <button
                 type="button"
@@ -666,15 +723,26 @@ export function KycReviewPage() {
         className="mb-4"
       />
       {error && (
-        <div className="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
-          {error}
-          <button
-            type="button"
-            className="ml-2 underline"
-            onClick={() => setError('')}
-          >
-            Dismiss
-          </button>
+        <div className="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-3">
+          <span>{error}</span>
+          <div className="flex items-center gap-3 shrink-0">
+            {isRealRecord && (
+              <button
+                type="button"
+                className="underline font-semibold cursor-pointer"
+                onClick={handleReload}
+              >
+                Reload
+              </button>
+            )}
+            <button
+              type="button"
+              className="underline cursor-pointer"
+              onClick={() => setError('')}
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 

@@ -21,6 +21,7 @@ export const ROUTES = {
   LOGIN: '/login',
   TWO_FACTOR: '/two-factor',
   DASHBOARD: '/dashboard',
+  COLLECTION_TRENDS: '/collection-trends',
   NOTIFICATIONS: '/notifications',
   CUSTOMERS: '/customers',
   CUSTOMER_RECORDS: '/customer-records',

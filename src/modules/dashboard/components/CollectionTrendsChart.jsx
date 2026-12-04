@@ -28,9 +28,15 @@ const formatAxisTick = (value) => {
   return `₹${value}`;
 };
 
-export function CollectionTrendsChart({ data }) {
+export function CollectionTrendsChart({
+  data,
+  chartMode = 'area',
+  svgWidth = 640,
+  svgHeight = 180,
+}) {
   const [hoveredPoint, setHoveredPoint] = useState(null);
   const clipId = `collection-reveal-${useId().replace(/:/g, '')}`;
+  const gradId = `collection-fill-${useId().replace(/:/g, '')}`;
 
   const rawDates = data?.dates || [];
   const normalizedDates = rawDates.map((d) => ({
@@ -38,13 +44,12 @@ export function CollectionTrendsChart({ data }) {
     amount: Number(d.amount ?? (d.value || 0) * 1000),
   }));
 
-  // SVG dimensions
-  const width = 640;
-  const height = 180;
-  const paddingLeft = 48;
-  const paddingRight = 15;
-  const paddingTop = 20;
-  const paddingBottom = 25;
+  const width = svgWidth;
+  const height = svgHeight;
+  const paddingLeft = 52;
+  const paddingRight = 18;
+  const paddingTop = 22;
+  const paddingBottom = 26;
 
   const chartWidth = width - paddingLeft - paddingRight;
   const chartHeight = height - paddingTop - paddingBottom;
@@ -55,7 +60,6 @@ export function CollectionTrendsChart({ data }) {
     formatAxisTick((maxAmount / 4) * tick)
   );
 
-  // Calculate coordinates for each date point
   const points = normalizedDates.map((d, index) => {
     const ratio =
       normalizedDates.length > 1 ? index / (normalizedDates.length - 1) : 0.5;
@@ -64,7 +68,6 @@ export function CollectionTrendsChart({ data }) {
     return { ...d, x, y };
   });
 
-  // Build smooth cubic Bézier curve path
   const buildSmoothPath = (pts) => {
     if (pts.length === 0) return '';
     if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
@@ -103,29 +106,36 @@ export function CollectionTrendsChart({ data }) {
 
   if (points.length === 0) {
     return (
-      <div className="h-[190px] flex items-center justify-center rounded-xl bg-[#faf7f0]/60 border border-dashed border-[#e8e2d5] text-xs text-[#8a7e75]">
+      <div
+        className="flex items-center justify-center rounded-xl bg-[#faf7f0]/60 border border-dashed border-[#e8e2d5] text-xs text-[#8a7e75]"
+        style={{ minHeight: `${height}px` }}
+      >
         No daily collection history available yet.
       </div>
     );
   }
 
+  const labelStride = Math.max(1, Math.ceil(points.length / 12));
+  const barWidth = Math.max(
+    4,
+    Math.min(26, (chartWidth / Math.max(points.length, 1)) * 0.62)
+  );
+  const baseLineY = paddingTop + chartHeight;
+
   return (
     <div className="relative w-full overflow-hidden select-none">
-      {/* SVG Container */}
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-auto overflow-visible"
-        style={{ minHeight: '190px' }}
+        style={{ minHeight: `${height}px` }}
       >
         <defs>
-          {/* Soft warm golden/amber gradient fill under the curve */}
-          <linearGradient id="collectionFillGrad" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#f5af38" stopOpacity="0.28" />
             <stop offset="50%" stopColor="#f5af38" stopOpacity="0.10" />
             <stop offset="100%" stopColor="#f5af38" stopOpacity="0.0" />
           </linearGradient>
 
-          {/* Left-to-right animated reveal mask */}
           <clipPath id={clipId}>
             <g transform={`translate(${paddingLeft - 6}, 0)`}>
               <rect
@@ -164,41 +174,70 @@ export function CollectionTrendsChart({ data }) {
           );
         })}
 
-        {/* Animated left-to-right reveal group for area, line, and peak marker */}
+        {/* Hover crosshair */}
+        {hoveredPoint && (
+          <line
+            x1={hoveredPoint.x}
+            y1={paddingTop}
+            x2={hoveredPoint.x}
+            y2={baseLineY}
+            stroke="#c88a29"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+            opacity="0.6"
+          />
+        )}
+
+        {/* Animated chart series */}
         <g clipPath={`url(#${clipId})`}>
-          {/* Area fill */}
-          {areaPath && (
-            <path d={areaPath} fill="url(#collectionFillGrad)" />
-          )}
-
-          {/* Golden line curve */}
-          {linePath && (
-            <path
-              d={linePath}
-              fill="none"
-              stroke="#c88a29"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )}
-
-          {/* Peak highlight */}
-          {peakPoint && (
+          {chartMode === 'bar' ? (
+            points.map((pt) => {
+              const barH = Math.max(0, baseLineY - pt.y);
+              const isPeak = peakPoint?.isoDate === pt.isoDate;
+              const isHovered = hoveredPoint?.isoDate === pt.isoDate;
+              return (
+                <rect
+                  key={`bar-${pt.isoDate || pt.date}`}
+                  x={pt.x - barWidth / 2}
+                  y={pt.y}
+                  width={barWidth}
+                  height={barH}
+                  rx="3"
+                  fill={isHovered || isPeak ? '#b57819' : '#d6a046'}
+                  opacity={pt.amount > 0 ? 0.92 : 0.15}
+                />
+              );
+            })
+          ) : (
             <>
-              <circle
-                cx={peakPoint.x}
-                cy={peakPoint.y}
-                r="5"
-                fill="#c88a29"
-                className="animate-pulse"
-              />
-              <circle
-                cx={peakPoint.x}
-                cy={peakPoint.y}
-                r="2.5"
-                fill="#ffffff"
-              />
+              {areaPath && <path d={areaPath} fill={`url(#${gradId})`} />}
+              {linePath && (
+                <path
+                  d={linePath}
+                  fill="none"
+                  stroke="#c88a29"
+                  strokeWidth="2.25"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+              {peakPoint && (
+                <>
+                  <circle
+                    cx={peakPoint.x}
+                    cy={peakPoint.y}
+                    r="5"
+                    fill="#c88a29"
+                    className="animate-pulse"
+                  />
+                  <circle
+                    cx={peakPoint.x}
+                    cy={peakPoint.y}
+                    r="2.5"
+                    fill="#ffffff"
+                  />
+                </>
+              )}
             </>
           )}
         </g>
@@ -208,10 +247,13 @@ export function CollectionTrendsChart({ data }) {
           const isPeak = peakPoint?.isoDate
             ? peakPoint.isoDate === pt.isoDate
             : peakPoint?.date === pt.date;
-          const isHovered = hoveredPoint?.date === pt.date;
-          // Show every label when <= 14 points
+          const isHovered = hoveredPoint?.isoDate
+            ? hoveredPoint.isoDate === pt.isoDate
+            : hoveredPoint?.date === pt.date;
           const showLabel =
-            points.length <= 14 || idx % 2 === 0 || idx === points.length - 1;
+            points.length <= 14 ||
+            idx % labelStride === 0 ||
+            idx === points.length - 1;
 
           return (
             <g
@@ -220,11 +262,15 @@ export function CollectionTrendsChart({ data }) {
               onMouseLeave={() => setHoveredPoint(null)}
               className="cursor-pointer"
             >
-              {/* Invisible larger hover zone */}
-              <circle cx={pt.x} cy={pt.y} r="12" fill="transparent" />
+              <rect
+                x={pt.x - Math.max(8, chartWidth / Math.max(points.length, 1) / 2)}
+                y={paddingTop}
+                width={Math.max(16, chartWidth / Math.max(points.length, 1))}
+                height={chartHeight}
+                fill="transparent"
+              />
 
-              {/* Hovered point highlight */}
-              {isHovered && !isPeak && (
+              {isHovered && (!isPeak || chartMode === 'bar') && (
                 <>
                   <circle
                     cx={pt.x}
@@ -233,16 +279,10 @@ export function CollectionTrendsChart({ data }) {
                     fill="#c88a29"
                     className="animate-pulse"
                   />
-                  <circle
-                    cx={pt.x}
-                    cy={pt.y}
-                    r="2.5"
-                    fill="#ffffff"
-                  />
+                  <circle cx={pt.x} cy={pt.y} r="2.5" fill="#ffffff" />
                 </>
               )}
 
-              {/* X-axis date label */}
               {showLabel && (
                 <text
                   x={pt.x}
@@ -262,7 +302,6 @@ export function CollectionTrendsChart({ data }) {
         })}
       </svg>
 
-      {/* Floating Tooltip */}
       {hoveredPoint && (
         <div
           className="absolute z-20 pointer-events-none bg-[#2c1b15] text-white text-[10px] font-medium py-1 px-2.5 rounded-lg shadow-lg -translate-x-1/2 -translate-y-full whitespace-nowrap"

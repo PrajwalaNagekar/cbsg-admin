@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   Building2,
@@ -9,6 +9,9 @@ import {
   Briefcase,
   AlertTriangle,
   ArrowRightLeft,
+  Search,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
@@ -19,10 +22,14 @@ import BranchDetailModal from '../components/BranchDetailModal';
 import { branchesService } from '../services/branches.service';
 import { notify } from '../../../utils/notify';
 
+const PAGE_SIZE = 9;
+
 export function BranchesPage() {
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
   const [isBranchModalOpen, setIsBranchModalOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState(null);
   const [selectedBranch, setSelectedBranch] = useState(null);
@@ -69,6 +76,7 @@ export function BranchesPage() {
     try {
       const created = await branchesService.createBranch(newBranch);
       setBranches((prev) => [created, ...prev]);
+      setPage(1);
       notify.success(`Branch "${created.name}" created.`);
     } catch (err) {
       notify.error(err.message || 'Failed to create branch.');
@@ -177,6 +185,35 @@ export function BranchesPage() {
     setIsBranchModalOpen(true);
   };
 
+  const filteredBranches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return branches;
+    return branches.filter((branch) => {
+      const name = (branch.name || '').toLowerCase();
+      const city = (branch.city || '').toLowerCase();
+      const state = (branch.state || '').toLowerCase();
+      const location = state ? `${city}, ${state}` : city;
+      return (
+        name.includes(q) ||
+        city.includes(q) ||
+        state.includes(q) ||
+        location.includes(q)
+      );
+    });
+  }, [branches, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredBranches.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedBranches = filteredBranches.slice(startIndex, startIndex + PAGE_SIZE);
+  const rangeStart = filteredBranches.length === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredBranches.length);
+
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
+
   const pendingHasStaff = pendingDelete
     ? (pendingDelete.teamLeadCount || 0) + (pendingDelete.managerCount || 0) > 0
     : false;
@@ -189,16 +226,44 @@ export function BranchesPage() {
       <PageHeader
         crumbs={['Home', 'Administration', 'Branches']}
         title="Branches"
-        subtitle={`${branches.length} branch${branches.length === 1 ? '' : 'es'}`}
+        subtitle={
+          searchQuery.trim()
+            ? `${filteredBranches.length} of ${branches.length} branch${branches.length === 1 ? '' : 'es'}`
+            : `${branches.length} branch${branches.length === 1 ? '' : 'es'}`
+        }
         actions={
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer select-none"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add branch</span>
-          </button>
+          <>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search branch, city, or state"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                aria-label="Search branches"
+                className="w-full pl-9 pr-8 py-2 bg-white/10 border border-white/20 rounded-full text-xs text-white placeholder:text-white/50 outline-none backdrop-blur-sm focus:border-white/40"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer select-none"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add branch</span>
+            </button>
+          </>
         }
         className="mb-5"
       />
@@ -220,10 +285,23 @@ export function BranchesPage() {
           <div className="bg-white rounded-2xl border border-[#e8e2d5] p-12 text-center text-xs text-[#8a7e75]">
             No branches yet. Click "Add branch" to create one.
           </div>
+        ) : filteredBranches.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-[#e8e2d5] p-12 text-center space-y-2.5">
+            <p className="text-xs text-[#8a7e75]">
+              No branches found matching &ldquo;{searchQuery.trim()}&rdquo;.
+            </p>
+            <button
+              type="button"
+              onClick={() => handleSearchChange('')}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#e8e2d5] bg-[#faf7f2] text-[11px] font-semibold text-[#2c1b15] hover:bg-[#f2ece0] cursor-pointer"
+            >
+              Clear search
+            </button>
+          </div>
         ) : (
           /* Branch Cards Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {branches.map((branch) => (
+            {paginatedBranches.map((branch) => (
               <div
                 key={branch.id}
                 onClick={() => setSelectedBranch(branch)}
@@ -319,6 +397,75 @@ export function BranchesPage() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {!loading && filteredBranches.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
+            <p className="text-[11px] font-medium text-[#8a6d3b]">
+              Showing{' '}
+              <span className="font-bold text-[#2c1b15]">
+                {rangeStart}–{rangeEnd}
+              </span>{' '}
+              of <span className="font-bold text-[#2c1b15]">{filteredBranches.length}</span>{' '}
+              branch{filteredBranches.length === 1 ? '' : 'es'}
+            </p>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                aria-label="Previous page"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
+                .reduce((acc, n, idx, arr) => {
+                  if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
+                  acc.push(n);
+                  return acc;
+                }, [])
+                .map((item, idx) =>
+                  item === '…' ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="px-1 text-[11px] font-semibold text-[#8a6d3b]"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setPage(item)}
+                      aria-label={`Page ${item}`}
+                      aria-current={item === safePage ? 'page' : undefined}
+                      className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                        item === safePage
+                          ? 'bg-[#2c1b15] text-white shadow-xs'
+                          : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage >= totalPages}
+                aria-label="Next page"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         )}
 

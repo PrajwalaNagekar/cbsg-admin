@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GripVertical, ArrowUpDown, UserCheck, ChevronDown } from 'lucide-react';
+import { GripVertical, ArrowUpDown, UserCheck, ChevronDown, Phone } from 'lucide-react';
 
 export function OrgChartNode({
   lead,
@@ -202,6 +202,12 @@ export function OrgChartNode({
               <p className="text-[11px] text-[#8f8278] truncate">
                 {lead.role} · {lead.code} · {lead.branch}
               </p>
+              {lead.phone && (
+                <p className="text-[10.5px] font-mono text-[#61554d] flex items-center gap-1 mt-0.5 truncate">
+                  <Phone className="w-2.5 h-2.5 text-[#c88a29] shrink-0" />
+                  <span>{lead.phone}</span>
+                </p>
+              )}
             </div>
           </div>
 
@@ -268,6 +274,12 @@ export function OrgChartNode({
                     <p className="text-[10.5px] text-[#8f8278] truncate">
                       {sub.role} · {sub.code} · {sub.branch}
                     </p>
+                    {sub.phone && (
+                      <p className="text-[10px] font-mono text-[#61554d] flex items-center gap-1 mt-0.5 truncate">
+                        <Phone className="w-2.5 h-2.5 text-[#c88a29] shrink-0" />
+                        <span>{sub.phone}</span>
+                      </p>
+                    )}
                   </div>
 
                   {/* Quick Reassign Menu for Mobile / Touch */}

@@ -10,13 +10,11 @@ import DataTable from '../../../components/common/DataTable';
 import CustomSelect from '../../../components/common/CustomSelect';
 import {
   daybookSummary,
-  todayDaybookEntries,
   customerSavingsPassbook,
 } from '../services/daybook.service';
 
 export function DaybookPage() {
   const [summary] = useState(daybookSummary);
-  const [todayEntries] = useState(todayDaybookEntries);
   const [passbook] = useState(customerSavingsPassbook);
   const [selectedCustomer, setSelectedCustomer] = useState('All customers');
   const [selectedMode, setSelectedMode] = useState('All modes');
@@ -39,22 +37,6 @@ export function DaybookPage() {
       return matchCust && matchMode;
     });
   }, [passbook, selectedCustomer, selectedMode]);
-
-  const daybookColumns = [
-    { key: 'time', header: 'TIME', headerClassName: 'pl-5 pr-3', cellClassName: 'py-3 pl-5 pr-3' },
-    { key: 'receipt', header: 'RECEIPT', cellClassName: 'py-3 px-3' },
-    { key: 'customer', header: 'CUSTOMER', cellClassName: 'py-3 px-3' },
-    { key: 'account', header: 'ACCOUNT', cellClassName: 'py-3 px-3' },
-    { key: 'mode', header: 'MODE', cellClassName: 'py-3 px-3' },
-    { key: 'savings', header: 'CUSTOMER SAVINGS', cellClassName: 'py-3 px-3' },
-    {
-      key: 'status',
-      header: 'STATUS',
-      headerClassName: 'pr-5 pl-3 text-right',
-      cellClassName: 'py-3 pr-5 pl-3 text-right',
-      align: 'right',
-    },
-  ];
 
   const passbookColumns = [
     {
@@ -250,16 +232,7 @@ export function DaybookPage() {
         />
       </div>
 
-      {/* 5. Today's Daybook Table (Empty State) */}
-      <div className="mb-8">
-        <DataTable
-          columns={daybookColumns}
-          data={todayEntries}
-          emptyMessage="No entries yet today."
-        />
-      </div>
-
-      {/* 6. Customer Savings Passbook Section */}
+      {/* 5. Customer Savings Passbook Section */}
       <div className="space-y-3">
         <h3 className="text-sm font-bold text-[#2c1b15]">
           Customer savings passbook

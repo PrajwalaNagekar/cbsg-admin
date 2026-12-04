@@ -1,8 +1,9 @@
 const FIELD_LABELS = {
   id: 'ID',
-  name: 'Customer Name',
+  name: 'Name',
   photo: 'Profile Photo',
   phone: 'Phone Number',
+  email: 'Email',
   branchId: 'Branch ID',
   execId: 'Executive ID',
   stage: 'Account Stage',
@@ -15,6 +16,7 @@ const FIELD_LABELS = {
   bank: 'Bank Summary',
   joined: 'Joined Date',
   city: 'City',
+  state: 'State',
   fathername: "Father's Name",
   dob: 'Date of Birth',
   pincode: 'PIN Code',
@@ -27,7 +29,25 @@ const FIELD_LABELS = {
   'reports to': 'Reports To',
   balance: 'Balance',
   active: 'Active Status',
+  status: 'Status',
+  reference: 'Reference',
+  type: 'Type',
+  amount: 'Amount',
+  mode: 'Mode',
+  assignedRole: 'Role',
+  pageAccess: 'Page Access',
+  schemeName: 'Scheme Name',
+  minimumInvestmentAmount: 'Min Investment',
+  payout: 'Duration (Days)',
+  monthlyInterest: 'Monthly Interest (%)',
+  message: 'Message',
+  reason: 'Reason',
+  section: 'KYC Section',
+  targetBranchId: 'Destination Branch',
 };
+
+const CURRENCY_FIELDS = new Set(['amount', 'minimumInvestmentAmount', 'balance']);
+const SENTINEL_EMPTY_PREFIXES = ['status: none', 'role: none', 'scheme: none', 'staff account: previous', 'branch: previous', 'scheme: previous'];
 
 const tryParseJson = (raw) => {
   if (typeof raw !== 'string') return null;
@@ -60,10 +80,13 @@ export const formatFieldLabel = (key) => {
   return toTitleCase(key);
 };
 
-export const formatAuditValue = (val) => {
+export const formatAuditValue = (val, key = '') => {
   if (val === undefined || val === null || val === '') return '—';
   if (Array.isArray(val)) return val.length ? val.join(', ') : 'None';
   if (typeof val === 'boolean') return val ? 'Yes (true)' : 'No (false)';
+  if (typeof val === 'number' && CURRENCY_FIELDS.has(key)) {
+    return `₹${val.toLocaleString('en-IN')}`;
+  }
   if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(val)) {
     const parsed = new Date(val);
     if (!Number.isNaN(parsed.getTime())) {
@@ -107,8 +130,8 @@ const collectObjectDiffs = (beforeObj, afterObj, prefix = '', acc = []) => {
         label: formatFieldLabel(fullKey),
         beforeRaw: beforeVal,
         afterRaw: afterVal,
-        before: formatAuditValue(beforeVal),
-        after: formatAuditValue(afterVal),
+        before: formatAuditValue(beforeVal, key),
+        after: formatAuditValue(afterVal, key),
         kind,
       });
     }
@@ -160,7 +183,107 @@ const buildInlineDisplayChanges = (changes) => {
   return combined;
 };
 
+const buildFriendlyActionSummary = (log, parsed) => {
+  const action = (log.action || '').trim();
+  const lower = action.toLowerCase();
+  const actor = log.user === 'self' ? 'Customer' : log.user || 'Super Admin';
+  const entity = log.entity || 'record';
+  const after = parsed.afterJson || {};
+
+  if (lower === 'deposit recorded' || lower === 'upi deposit recorded') {
+    const amount = after.amount ? `₹${Number(after.amount).toLocaleString('en-IN')}` : null;
+    const mode = after.mode || 'UPI';
+    const ref = after.reference || parsed.beforeJson?.reference;
+    if (amount) {
+      return `${entity} deposited ${amount} via ${mode}${ref ? ` (${ref})` : ''}.`;
+    }
+    return `${entity} completed a deposit transaction.`;
+  }
+
+  if (lower === 'withdrawal recorded') {
+    const amount = after.amount ? `₹${Number(after.amount).toLocaleString('en-IN')}` : '';
+    return `${entity} recorded a withdrawal${amount ? ` of ${amount}` : ''}.`;
+  }
+
+  if (lower === 'kyc approved') {
+    return `${actor} approved ${entity}'s complete KYC verification.`;
+  }
+
+  if (lower === 'kyc rejected') {
+    const reason = after.reason ? ` — Reason: ${after.reason}` : '';
+    return `${actor} rejected ${entity}'s KYC verification${reason}.`;
+  }
+
+  if (lower === 'kyc section approved') {
+    const only = parsed.changes[0];
+    const secLabel = only?.label || 'KYC section';
+    return `${actor} approved ${secLabel} for ${entity}.`;
+  }
+
+  if (lower === 'kyc section rejected') {
+    const section = formatFieldLabel(after.section || 'section');
+    const reason = after.reason ? ` (${after.reason})` : '';
+    return `${actor} rejected ${section} for ${entity}${reason}.`;
+  }
+
+  if (lower === 'created branch') {
+    const location = [after.city, after.state].filter(Boolean).join(', ');
+    return `${actor} created branch "${entity}"${location ? ` in ${location}` : ''}.`;
+  }
+
+  if (lower === 'updated branch') {
+    const location = [after.city, after.state].filter(Boolean).join(', ');
+    return `${actor} updated branch "${entity}"${location ? ` (${location})` : ''}.`;
+  }
+
+  if (lower === 'deleted branch') {
+    return `${actor} deleted branch "${entity}".`;
+  }
+
+  if (lower === 'transferred branch staff') {
+    return `${actor} transferred staff from branch "${entity}".`;
+  }
+
+  if (lower === 'created staff user') {
+    const role = after.assignedRole || 'sub-admin';
+    const access = after.pageAccess ? ` · ${after.pageAccess}` : '';
+    return `${actor} added staff member "${entity}" (${role}${access}).`;
+  }
+
+  if (lower === 'updated staff user') {
+    const access = after.pageAccess ? ` (${after.pageAccess})` : '';
+    return `${actor} updated permissions/details for "${entity}"${access}.`;
+  }
+
+  if (lower === 'toggled staff status') {
+    const nextStatus = parsed.changes[0]?.after;
+    return `${actor} changed "${entity}" account status${nextStatus ? ` to ${nextStatus}` : ''}.`;
+  }
+
+  if (lower === 'deleted staff user') {
+    return `${actor} deleted staff user "${entity}".`;
+  }
+
+  if (lower === 'configured savings scheme' || lower === 'created savings scheme') {
+    const min = after.minimumInvestmentAmount
+      ? `Min ₹${Number(after.minimumInvestmentAmount).toLocaleString('en-IN')}`
+      : null;
+    const rate = after.monthlyInterest !== undefined ? `${after.monthlyInterest}% monthly` : null;
+    const details = [min, rate].filter(Boolean).join(' · ');
+    return `${actor} set up scheme "${entity}"${details ? ` (${details})` : ''}.`;
+  }
+
+  if (lower === 'updated savings scheme') {
+    return `${actor} updated savings scheme "${entity}" settings.`;
+  }
+
+  return null;
+};
+
 const buildSummaryText = (log, parsed) => {
+  const friendly = buildFriendlyActionSummary(log, parsed);
+  if (friendly) return friendly;
+
   if (parsed.isUnchanged) {
     return `${log.user} saved ${log.entity} with no value changes.`;
   }
@@ -191,21 +314,33 @@ const buildSummaryText = (log, parsed) => {
     return `${only.label} changed from "${only.before}" to "${only.after}".`;
   }
 
-  return `${log.action} on ${log.entity}.`;
+  return `${log.action} for ${log.entity}.`;
 };
 
 export function parseAuditEntry(log) {
-  const beforeJson = tryParseJson(log.before);
-  const afterJson = tryParseJson(log.after);
+  const rawBefore = String(log.before ?? '').trim();
+  const rawAfter = String(log.after ?? '').trim();
+  const beforeJson = tryParseJson(rawBefore);
+  const afterJson = tryParseJson(rawAfter);
 
-  if (beforeJson && afterJson) {
-    const changes = collectObjectDiffs(beforeJson, afterJson);
+  if (beforeJson || afterJson) {
+    const beforeKv = !beforeJson ? parseSimpleKeyValue(rawBefore) : null;
+    const afterKv = !afterJson ? parseSimpleKeyValue(rawAfter) : null;
+
+    const isSentinelBefore = SENTINEL_EMPTY_PREFIXES.includes(rawBefore.toLowerCase());
+    const normalizedBefore =
+      beforeJson ||
+      (beforeKv && !isSentinelBefore ? { [beforeKv.key]: beforeKv.value } : {});
+    const normalizedAfter =
+      afterJson || (afterKv ? { [afterKv.key]: afterKv.value } : {});
+
+    const changes = collectObjectDiffs(normalizedBefore, normalizedAfter);
     const displayChanges = buildInlineDisplayChanges(changes);
     const parsed = {
       isJson: true,
       isUnchanged: changes.length === 0,
-      beforeJson,
-      afterJson,
+      beforeJson: normalizedBefore,
+      afterJson: normalizedAfter,
       changes,
       displayChanges,
     };
@@ -215,8 +350,8 @@ export function parseAuditEntry(log) {
     };
   }
 
-  const beforeKv = parseSimpleKeyValue(log.before);
-  const afterKv = parseSimpleKeyValue(log.after);
+  const beforeKv = parseSimpleKeyValue(rawBefore);
+  const afterKv = parseSimpleKeyValue(rawAfter);
 
   if (beforeKv && afterKv && beforeKv.key.toLowerCase() === afterKv.key.toLowerCase()) {
     const isUnchanged = beforeKv.value === afterKv.value;
@@ -225,8 +360,8 @@ export function parseAuditEntry(log) {
       label: formatFieldLabel(beforeKv.key),
       beforeRaw: beforeKv.value,
       afterRaw: afterKv.value,
-      before: formatAuditValue(beforeKv.value),
-      after: formatAuditValue(afterKv.value),
+      before: formatAuditValue(beforeKv.value, beforeKv.key),
+      after: formatAuditValue(afterKv.value, beforeKv.key),
       kind: isUnchanged ? 'unchanged' : 'changed',
     };
     const parsed = {
@@ -243,7 +378,7 @@ export function parseAuditEntry(log) {
     };
   }
 
-  const isUnchanged = String(log.before ?? '') === String(log.after ?? '');
+  const isUnchanged = rawBefore === rawAfter;
   const fallbackChange = {
     key: 'value',
     label: 'Value',
@@ -266,4 +401,3 @@ export function parseAuditEntry(log) {
     summary: buildSummaryText(log, parsed),
   };
 }
-

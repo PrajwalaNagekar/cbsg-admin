@@ -350,7 +350,8 @@ export function DashboardPage() {
 
               <button
                 type="button"
-                onClick={() => setActiveModal('details')}
+                onClick={() => navigate(ROUTES.COLLECTION_TRENDS)}
+                title="Open full-page Collection Trends"
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e8e2d5] text-[11px] font-medium text-[#2c1b15] hover:bg-[#f8f5ee] transition-colors cursor-pointer select-none"
               >
                 <SlidersHorizontal className="w-3 h-3 text-[#7a6e67]" />

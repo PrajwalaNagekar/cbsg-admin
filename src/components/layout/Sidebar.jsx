@@ -20,7 +20,9 @@ import {
   X,
 } from 'lucide-react';
 import Logo from '../common/Logo';
+import useAuth from '../../modules/auth/hooks/useAuth';
 import { ROUTES } from '../../utils/constants';
+import { hasPagePermission, PATH_TO_PAGE_ID } from '../../utils/permissions';
 import { SidebarGroup } from './SidebarGroup';
 import { useSidebarBadges } from './useSidebarBadges';
 
@@ -83,6 +85,7 @@ const MENU_GROUPS = [
 let savedSidebarScrollTop = 0;
 
 export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
+  const { user } = useAuth();
   const badges = useSidebarBadges();
   const [scrollFades, setScrollFades] = useState({ top: false, bottom: false });
 
@@ -91,18 +94,22 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
   const closeBtnRef = useRef(null);
   const lastActiveEl = useRef(null);
 
-  // Merge badge data into items once
+  // Filter sidebar items by user page permissions and merge badges
   const groups = useMemo(
     () =>
       MENU_GROUPS.map((g, index) => ({
         ...g,
         index,
-        items: g.items.map((item) => ({
-          ...item,
-          badge: badges[item.path] || null,
-        })),
-      })),
-    [badges]
+        items: g.items
+          .filter((item) =>
+            hasPagePermission(user, PATH_TO_PAGE_ID[item.path], 'view')
+          )
+          .map((item) => ({
+            ...item,
+            badge: badges[item.path] || null,
+          })),
+      })).filter((g) => g.items.length > 0),
+    [badges, user]
   );
 
   // Scroll fade indicators
@@ -228,14 +235,20 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
             onScroll={handleScroll}
             className="sidebar-scroll flex-1 overflow-y-auto px-3 py-4 space-y-5 text-xs"
           >
-            {groups.map((group) => (
-              <SidebarGroup
-                key={group.group}
-                group={group}
-                collapsed={collapsed}
-                onNavigate={handleNavigate}
-              />
-            ))}
+            {groups.length === 0 ? (
+              <div className="px-3 py-6 text-center text-[11px] text-ink-muted">
+                {collapsed ? '—' : 'No pages assigned to your account.'}
+              </div>
+            ) : (
+              groups.map((group) => (
+                <SidebarGroup
+                  key={group.group}
+                  group={group}
+                  collapsed={collapsed}
+                  onNavigate={handleNavigate}
+                />
+              ))
+            )}
           </div>
 
           {/* Top/bottom fade shadows when content overflows */}

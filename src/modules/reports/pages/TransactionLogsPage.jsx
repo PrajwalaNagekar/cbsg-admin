@@ -1,44 +1,104 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Search, Upload, X } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, RotateCcw, Search, Upload, X } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import CustomSelect from '../../../components/common/CustomSelect';
 import TransactionDetailModal from '../components/TransactionDetailModal';
 import { transactionsService } from '../services/transactions.service';
+import { notify } from '../../../utils/notify';
 
 const PAGE_SIZE = 10;
 
+const STATUS_BADGE_CLASS = {
+  Success: 'bg-[#e7f7ed] text-[#0d7a3e] border border-[#c3eed4]',
+  Failed: 'bg-rose-50 text-rose-700 border border-rose-200',
+  Pending: 'bg-[#fef4e6] text-[#b86200] border border-[#fde4c4]',
+};
+
 export function TransactionLogsPage() {
-  const [transactions] = useState(() => transactionsService.getTransactions());
+  const [transactions, setTransactions] = useState([]);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [typeFilter, setTypeFilter] = useState('All');
   const [page, setPage] = useState(1);
   const [selectedTx, setSelectedTx] = useState(null);
 
-  // Filter transactions
-  const filteredTransactions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return transactions.filter((tx) => {
-      const matchesSearch =
-        !q ||
-        tx.reference.toLowerCase().includes(q) ||
-        tx.customer.toLowerCase().includes(q) ||
-        tx.channel.toLowerCase().includes(q) ||
-        tx.date.toLowerCase().includes(q);
-      const matchesStatus = statusFilter === 'All' || tx.status === statusFilter;
-      const matchesType = typeFilter === 'All' || tx.type === typeFilter;
-      return matchesSearch && matchesStatus && matchesType;
-    });
-  }, [transactions, searchQuery, statusFilter, typeFilter]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / PAGE_SIZE));
+  const fetchTransactions = useCallback(
+    async ({ isRefresh = false } = {}) => {
+      if (isRefresh) setRefreshing(true);
+      setError('');
+      try {
+        const res = await transactionsService.getTransactions({
+          page,
+          limit: PAGE_SIZE,
+          search: debouncedSearch,
+          status: statusFilter,
+          type: typeFilter,
+        });
+        setTransactions(res.transactions);
+        setPagination(res.pagination);
+      } catch (err) {
+        setError(err.message || 'Failed to load transaction logs.');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [page, debouncedSearch, statusFilter, typeFilter]
+  );
+
+  useEffect(() => {
+    let active = true;
+    transactionsService
+      .getTransactions({
+        page,
+        limit: PAGE_SIZE,
+        search: debouncedSearch,
+        status: statusFilter,
+        type: typeFilter,
+      })
+      .then((res) => {
+        if (!active) return;
+        setTransactions(res.transactions);
+        setPagination(res.pagination);
+        setError('');
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load transaction logs.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [page, debouncedSearch, statusFilter, typeFilter]);
+
+  const totalCount = pagination.total || 0;
+  const totalPages = Math.max(1, pagination.totalPages || 0);
   const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedTransactions = filteredTransactions.slice(startIndex, startIndex + PAGE_SIZE);
-  const rangeStart = filteredTransactions.length === 0 ? 0 : startIndex + 1;
-  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredTransactions.length);
+  const rangeStart = totalCount === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, totalCount);
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
@@ -55,20 +115,56 @@ export function TransactionLogsPage() {
     setPage(1);
   };
 
-  const handleExportCSV = () => {
-    const headers = ['Date,Reference,Customer,Type,Mode,Channel,Amount,Status,UTR'];
-    const rows = filteredTransactions.map(
-      (tx) =>
-        `"${tx.date}","${tx.reference}","${tx.customer}","${tx.type}","${tx.mode}","${tx.channel}","${tx.amount}","${tx.status}","${tx.utr}"`
-    );
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `cbsg_transaction_logs_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+  const handleExportCSV = async () => {
+    setExporting(true);
+    try {
+      const res = await transactionsService.getTransactions({
+        page: 1,
+        limit: 500,
+        search: debouncedSearch,
+        status: statusFilter,
+        type: typeFilter,
+      });
+      const exportRows = res.transactions;
+      if (exportRows.length === 0) {
+        notify.error('No transactions available to export.');
+        return;
+      }
+
+      const headers = ['Date,Reference,Customer,Type,Mode,Channel,Amount,Status,UTR'];
+      const rows = exportRows.map((tx) =>
+        [
+          tx.date,
+          tx.reference,
+          tx.customer,
+          tx.type,
+          tx.mode,
+          tx.channel,
+          tx.amount,
+          tx.status,
+          tx.utr,
+        ]
+          .map(escapeCsv)
+          .join(',')
+      );
+      const blob = new Blob([[...headers, ...rows].join('\n')], {
+        type: 'text/csv;charset=utf-8;',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cbsg_transaction_logs_${Date.now()}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      notify.error(err.message || 'Failed to export transaction logs.');
+    } finally {
+      setExporting(false);
+    }
   };
 
   const columns = [
@@ -116,9 +212,7 @@ export function TransactionLogsPage() {
       render: (tx) => (
         <span
           className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
-            tx.status === 'Success'
-              ? 'bg-[#e7f7ed] text-[#0d7a3e] border border-[#c3eed4]'
-              : 'bg-[#fef4e6] text-[#b86200] border border-[#fde4c4]'
+            STATUS_BADGE_CLASS[tx.status] || STATUS_BADGE_CLASS.Pending
           }`}
         >
           {tx.status}
@@ -132,7 +226,7 @@ export function TransactionLogsPage() {
       <PageHeader
         crumbs={['Home', 'Reports', 'Transaction Logs']}
         title="Transaction logs"
-        subtitle={`${filteredTransactions.length} of ${transactions.length} transactions`}
+        subtitle={`${totalCount} transaction${totalCount === 1 ? '' : 's'}`}
         actions={
           <>
             <div className="relative w-full sm:w-64">
@@ -188,36 +282,65 @@ export function TransactionLogsPage() {
 
             <button
               type="button"
+              onClick={() => fetchTransactions({ isRefresh: true })}
+              disabled={refreshing || loading}
+              aria-label="Reload transaction logs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-white hover:bg-white/20 transition-colors backdrop-blur-sm cursor-pointer disabled:opacity-60"
+            >
+              <RotateCcw
+                className={`w-3.5 h-3.5 text-[#f3e6d4] ${refreshing ? 'animate-spin' : ''}`}
+              />
+              <span>{refreshing ? 'Reloading…' : 'Reload'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer select-none"
+              disabled={exporting || loading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer select-none disabled:opacity-60"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>Export</span>
+              <span>{exporting ? 'Exporting…' : 'Export'}</span>
             </button>
           </>
         }
         className="mb-5"
       />
       <div className="space-y-4 max-w-7xl mx-auto pb-16">
+        {error && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-3">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => fetchTransactions({ isRefresh: true })}
+              className="underline font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {/* Table */}
         <DataTable
           columns={columns}
-          data={paginatedTransactions}
+          data={transactions}
+          loading={loading}
+          loadingMessage="Loading transaction logs..."
           emptyMessage="No transaction records found matching current query."
           onRowClick={setSelectedTx}
           rowClassName="group"
         />
 
         {/* Pagination */}
-        {filteredTransactions.length > 0 && (
+        {!loading && totalCount > 0 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
             <p className="text-[11px] font-medium text-[#8a6d3b]">
               Showing{' '}
               <span className="font-bold text-[#2c1b15]">
                 {rangeStart}–{rangeEnd}
               </span>{' '}
-              of <span className="font-bold text-[#2c1b15]">{filteredTransactions.length}</span>{' '}
-              transactions
+              of <span className="font-bold text-[#2c1b15]">{totalCount}</span>{' '}
+              transaction{totalCount === 1 ? '' : 's'}
             </p>
 
             <div className="flex items-center gap-1.5">
@@ -289,4 +412,3 @@ export function TransactionLogsPage() {
 }
 
 export default TransactionLogsPage;
-

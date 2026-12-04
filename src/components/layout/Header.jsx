@@ -14,6 +14,7 @@ import { GoSidebarCollapse, GoSidebarExpand } from 'react-icons/go';
 import useAuth from '../../modules/auth/hooks/useAuth';
 import useClickOutside from '../../hooks/useClickOutside';
 import { APP_CONFIG, ROUTES } from '../../utils/constants';
+import { hasPagePermission } from '../../utils/permissions';
 import { timeAgo } from '../../utils/helpers';
 import { notify } from '../../utils/notify';
 import {
@@ -43,6 +44,7 @@ const PAGE_TITLES = [
   { prefix: ROUTES.NOTIFICATIONS, title: 'Notifications' },
   { prefix: ROUTES.PROFILE, title: 'Profile' },
   { prefix: ROUTES.SETTINGS, title: 'Settings' },
+  { prefix: ROUTES.COLLECTION_TRENDS, title: 'Collection Trends' },
   { prefix: ROUTES.DASHBOARD, title: 'Dashboard', exact: true },
 ];
 
@@ -60,6 +62,13 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
   const location = useLocation();
   const pageTitle = getPageTitle(location.pathname);
 
+  const canViewNotifications = hasPagePermission(user, 'notifications', 'view');
+  const canViewSettings = hasPagePermission(user, 'settings', 'view');
+  const displayRole =
+    user?.assignedRole ||
+    (user?.role === 'sub_admin' ? 'Sub-admin' : user?.role) ||
+    APP_CONFIG.DEMO_STAFF_ROLE;
+
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -71,13 +80,14 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
   useClickOutside(notifRef, () => setNotificationsOpen(false));
 
   const loadBellNotifications = useCallback(() => {
+    if (!canViewNotifications) return;
     notificationsService
       .getNotifications({ page: 1, limit: 5 })
       .then((res) => {
         setNotifications(res.notifications || []);
       })
       .catch(() => {});
-  }, []);
+  }, [canViewNotifications]);
 
   useEffect(() => {
     loadBellNotifications();
@@ -144,6 +154,7 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
       {/* Right: Notifications & Staff Profile */}
       <div className="flex items-center gap-2 sm:gap-3">
         {/* Notification Bell */}
+        {canViewNotifications && (
         <div className="relative" ref={notifRef}>
           <button
             type="button"
@@ -210,6 +221,7 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
             </div>
           )}
         </div>
+        )}
 
         {/* Staff Profile Avatar & Info */}
         <div className="relative" ref={profileRef}>
@@ -236,7 +248,7 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
                 {user?.name || APP_CONFIG.DEMO_STAFF_NAME}
               </p>
               <p className="text-[10.5px] text-ink-muted">
-                {user?.role || APP_CONFIG.DEMO_STAFF_ROLE}
+                {displayRole}
               </p>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-ink-muted hidden sm:block" />
@@ -271,17 +283,19 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
                   <span>My Profile</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileDropdownOpen(false);
-                    navigate(ROUTES.SETTINGS);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-ink-soft hover:text-ink hover:bg-cream-100 rounded-lg cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5 text-ink-muted" />
-                  <span>Settings</span>
-                </button>
+                {canViewSettings && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      navigate(ROUTES.SETTINGS);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-ink-soft hover:text-ink hover:bg-cream-100 rounded-lg cursor-pointer"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-ink-muted" />
+                    <span>Settings</span>
+                  </button>
+                )}
               </div>
 
               <div className="pt-1 mt-1 border-t border-cream-line/60">
