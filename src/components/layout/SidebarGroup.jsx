@@ -9,8 +9,11 @@ export function SidebarGroup({ group, collapsed, onNavigate }) {
   return (
     <div>
       {!collapsed && (
-        <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted select-none">
-          {group.group}
+        <div className="px-3 pb-2 flex items-center gap-2 select-none">
+          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+            {group.group}
+          </span>
+          <span aria-hidden="true" className="flex-1 h-px bg-cream-line-soft" />
         </div>
       )}
       {collapsed && group.index > 0 && (

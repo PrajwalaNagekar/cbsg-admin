@@ -69,17 +69,6 @@ export function SignInForm() {
 
   return (
     <div className="w-full max-w-[420px] mx-auto">
-      {/* Back to Launcher Link */}
-      <a
-        href={APP_CONFIG.LAUNCHER_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group inline-flex items-center gap-1.5 text-xs font-medium text-stone-500 hover:text-stone-800 transition-colors mb-8 cursor-pointer select-none"
-      >
-        <span className="text-stone-400 group-hover:-translate-x-0.5 transition-transform">←</span>
-        <span>Back to Launcher</span>
-      </a>
-
       {/* Header */}
       <div className="mb-7">
         <h2 className="text-3xl font-bold tracking-tight text-stone-900">
@@ -90,20 +79,6 @@ export function SignInForm() {
         </p>
       </div>
 
-      {/* Demo Credentials Quick-Fill Pill */}
-      <div className="mb-6 p-3 rounded-xl bg-amber-50/80 border border-amber-200/70 text-xs text-amber-900 flex items-center justify-between gap-2 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>Demo Staff: <strong className="font-semibold">{APP_CONFIG.DEMO_EMAIL}</strong></span>
-        </div>
-        <button
-          type="button"
-          onClick={handleQuickFill}
-          className="text-xs font-semibold text-amber-800 hover:text-amber-950 underline cursor-pointer shrink-0"
-        >
-          Autofill
-        </button>
-      </div>
 
       {serverError && (
         <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
@@ -126,7 +101,7 @@ export function SignInForm() {
             onChange={handleChange}
             error={errors.email}
             icon={Mail}
-            className="rounded-2xl py-3.5 text-stone-800 placeholder:text-stone-400 border-stone-200 focus:border-stone-400 shadow-2xs"
+            className="rounded-2xl py-4 text-base text-stone-800 placeholder:text-stone-400 border-stone-200 focus:border-stone-400 shadow-2xs"
           />
         </div>
 
@@ -142,7 +117,7 @@ export function SignInForm() {
             onChange={handleChange}
             error={errors.password}
             icon={Lock}
-            className="rounded-2xl py-3.5 text-stone-800 placeholder:text-stone-400 border-stone-200 focus:border-stone-400 shadow-2xs"
+            className="rounded-2xl py-4 text-base text-stone-800 placeholder:text-stone-400 border-stone-200 focus:border-stone-400 shadow-2xs"
             rightAction={
               <button
                 type="button"

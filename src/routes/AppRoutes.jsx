@@ -11,6 +11,7 @@ import SchemeMasterPage from '../modules/savings/pages/SchemeMasterPage';
 import DepositAccountsPage from '../modules/savings/pages/DepositAccountsPage';
 import DaybookPage from '../modules/collections/pages/DaybookPage';
 import TeamStructurePage from '../modules/team/pages/TeamStructurePage';
+import TargetsPage from '../modules/team/pages/TargetsPage';
 import IncentiveLedgerPage from '../modules/team/pages/IncentiveLedgerPage';
 import PayoutManagementPage from '../modules/team/pages/PayoutManagementPage';
 import ReportsPage from '../modules/reports/pages/ReportsPage';
@@ -153,6 +154,16 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <TeamStructurePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Protected Targets */}
+      <Route
+        path={ROUTES.TARGETS}
+        element={
+          <ProtectedRoute>
+            <TargetsPage />
           </ProtectedRoute>
         }
       />

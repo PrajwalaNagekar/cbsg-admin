@@ -13,7 +13,6 @@ import {
 import { notify } from '../../../utils/notify';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
-import Loader from '../../../components/common/Loader';
 import { customerService } from '../services/customer.service';
 import { ROUTES } from '../../../utils/constants';
 
@@ -45,6 +44,79 @@ const draftFromRecord = (record) => ({
 
 const fieldClass =
   'w-full px-2.5 py-1.5 border border-[#e8e2d5] rounded-lg text-xs font-semibold text-[#2c1b15] outline-none focus:border-[#c88a29] bg-white';
+
+function Customer360Skeleton() {
+  return (
+    <div className="space-y-5 animate-pulse">
+      {/* PageHeader skeleton */}
+      <div className="rounded-2xl bg-[#f3efe6] border border-[#e8e2d5] px-5 py-5 sm:px-7">
+        <div className="sk-skeleton h-3 w-40 rounded-md" />
+        <div className="sk-skeleton h-6 w-48 rounded-lg mt-3" />
+        <div className="sk-skeleton h-3 w-56 rounded-md mt-2" />
+        <div className="flex gap-2 mt-4">
+          <div className="sk-skeleton h-7 w-16 rounded-lg" />
+          <div className="sk-skeleton h-7 w-16 rounded-lg" />
+          <div className="sk-skeleton h-7 w-20 rounded-lg" />
+        </div>
+      </div>
+
+      {/* Profile card skeleton */}
+      <div className="bg-white rounded-2xl border border-[#e8e2d5] p-6 shadow-2xs">
+        <div className="flex items-center gap-4 pb-6 border-b border-[#f3efe6]">
+          <div className="sk-skeleton h-14 w-14 rounded-full shrink-0" />
+          <div className="flex-1 space-y-2">
+            <div className="sk-skeleton h-4 w-44 rounded-md" />
+            <div className="sk-skeleton h-3 w-32 rounded-md" />
+            <div className="flex gap-2">
+              <div className="sk-skeleton h-5 w-20 rounded-full" />
+              <div className="sk-skeleton h-5 w-16 rounded-full" />
+            </div>
+          </div>
+          <div className="hidden sm:flex gap-8">
+            <div className="space-y-2">
+              <div className="sk-skeleton h-3 w-20 rounded-md" />
+              <div className="sk-skeleton h-6 w-24 rounded-md" />
+            </div>
+            <div className="space-y-2">
+              <div className="sk-skeleton h-3 w-16 rounded-md" />
+              <div className="sk-skeleton h-6 w-10 rounded-md" />
+            </div>
+          </div>
+        </div>
+        <div className="pt-6 grid grid-cols-2 lg:grid-cols-4 gap-6">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="space-y-2">
+              <div className="sk-skeleton h-2.5 w-20 rounded-md" />
+              <div className="sk-skeleton h-3.5 w-28 rounded-md" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 space-y-2">
+          <div className="sk-skeleton h-2.5 w-16 rounded-md" />
+          <div className="sk-skeleton h-16 w-full rounded-lg" />
+        </div>
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="sk-skeleton h-52 rounded-xl" />
+          <div className="sk-skeleton h-52 rounded-xl" />
+        </div>
+      </div>
+
+      {/* Tabs + content skeleton */}
+      <div className="flex gap-1.5">
+        <div className="sk-skeleton h-8 w-20 rounded-lg" />
+        <div className="sk-skeleton h-8 w-24 rounded-lg" />
+        <div className="sk-skeleton h-8 w-32 rounded-lg" />
+      </div>
+      <div className="bg-white rounded-2xl border border-[#e8e2d5] p-8">
+        <div className="sk-skeleton h-4 w-40 rounded-md mb-4" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="sk-skeleton h-28 rounded-xl" />
+          <div className="sk-skeleton h-28 rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const isImageFile = (file) => Boolean(file?.type?.startsWith('image/'));
 
@@ -327,7 +399,7 @@ export function Customer360Page() {
     return (
       <DashboardLayout>
         {loading ? (
-          <Loader />
+          <Customer360Skeleton />
         ) : (
           <div className="flex items-center justify-center py-24 text-sm text-[#7a6e67]">
             {loadError || 'Customer not found.'}

@@ -40,7 +40,13 @@ export function SidebarItem({ item, collapsed, onNavigate }) {
 
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Icon chip */}
-            <span className="relative flex items-center justify-center w-8 h-8 rounded-lg transition-colors duration-200 shrink-0">
+            <span
+              className={`relative flex items-center justify-center w-8 h-8 rounded-lg transition-all duration-200 shrink-0 ${
+                isActive
+                  ? 'bg-[#c88a29]/15 ring-1 ring-[#c88a29]/30'
+                  : 'bg-transparent group-hover:bg-white group-hover:shadow-2xs'
+              }`}
+            >
               <Icon
                 className={`w-[18px] h-[18px] transition-colors duration-200 ${
                   isActive

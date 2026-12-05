@@ -7,6 +7,7 @@ import {
   Wallet,
   BookOpen,
   Network,
+  Target,
   Receipt,
   Banknote,
   LineChart,
@@ -54,6 +55,7 @@ const MENU_GROUPS = [
     group: 'Team & Incentives',
     items: [
       { name: 'Team structure', icon: Network, path: ROUTES.TEAM_STRUCTURE },
+      { name: 'Targets', icon: Target, path: ROUTES.TARGETS },
       { name: 'Incentive ledger', icon: Receipt, path: ROUTES.INCENTIVE_LEDGER },
       { name: 'Payout management', icon: Banknote, path: ROUTES.PAYOUT_MANAGEMENT },
     ],

@@ -138,16 +138,15 @@ export function TwoFactorForm() {
 
   return (
     <div className="w-full max-w-[420px] mx-auto">
-      {/* Back to Launcher Link */}
-      <a
-        href={APP_CONFIG.LAUNCHER_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+      {/* Back to Sign In */}
+      <button
+        type="button"
+        onClick={() => navigate(ROUTES.LOGIN)}
         className="group inline-flex items-center gap-1.5 text-xs font-medium text-stone-500 hover:text-stone-800 transition-colors mb-8 cursor-pointer select-none"
       >
         <span className="text-stone-400 group-hover:-translate-x-0.5 transition-transform">←</span>
-        <span>Back to Launcher</span>
-      </a>
+        <span>Back to sign in</span>
+      </button>
 
       {/* Header */}
       <div className="mb-7">
@@ -176,7 +175,7 @@ export function TwoFactorForm() {
                 onChange={(e) => handleDigitChange(index, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(index, e)}
                 disabled={isSubmitting}
-                className={`w-12 h-14 sm:w-13 sm:h-14 text-center text-xl font-bold rounded-xl border bg-white shadow-2xs outline-none transition-all duration-200 select-all ${
+                className={`w-14 h-16 sm:w-15 sm:h-16 text-center text-2xl font-bold rounded-xl border bg-white shadow-2xs outline-none transition-all duration-200 select-all ${
                   error
                     ? 'border-rose-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 text-rose-700'
                     : digit

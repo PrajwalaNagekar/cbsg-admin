@@ -1,5 +1,34 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { cn } from '../../utils/helpers';
+import { ROUTES } from '../../utils/constants';
+
+// Maps breadcrumb labels to their parent routes
+const CRUMB_ROUTES = {
+  Home: ROUTES.DASHBOARD,
+  Customers: ROUTES.CUSTOMER_RECORDS,
+  'Customer Records': ROUTES.CUSTOMER_RECORDS,
+  'KYC Queue': ROUTES.KYC_QUEUE,
+  Savings: ROUTES.SCHEME_MASTER,
+  'Scheme Master': ROUTES.SCHEME_MASTER,
+  'Deposit Accounts': ROUTES.DEPOSIT_ACCOUNTS,
+  Collections: ROUTES.DAYBOOK,
+  Daybook: ROUTES.DAYBOOK,
+  'Team & Incentives': ROUTES.TEAM_STRUCTURE,
+  'Team Structure': ROUTES.TEAM_STRUCTURE,
+  Targets: ROUTES.TARGETS,
+  'Incentive Ledger': ROUTES.INCENTIVE_LEDGER,
+  'Payout Management': ROUTES.PAYOUT_MANAGEMENT,
+  Reports: ROUTES.REPORTS,
+  'Reports & Analytics': ROUTES.REPORTS,
+  'Transaction Logs': ROUTES.TRANSACTION_LOGS,
+  Administration: ROUTES.BRANCHES,
+  Branches: ROUTES.BRANCHES,
+  'Users & Roles': ROUTES.USERS_ROLES,
+  'Audit Log': ROUTES.AUDIT_LOG,
+  Profile: ROUTES.PROFILE,
+  Settings: ROUTES.SETTINGS,
+};
 
 /**
  * Full-width gradient page header — breadcrumb trail + title + subtitle
@@ -13,6 +42,7 @@ import { cn } from '../../utils/helpers';
  * @param {string} className
  */
 export function PageHeader({ crumbs = [], title, subtitle, leading, actions, className = '' }) {
+  const navigate = useNavigate();
   return (
     <div
       className={cn(
@@ -42,15 +72,31 @@ export function PageHeader({ crumbs = [], title, subtitle, leading, actions, cla
                       aria-current={isLast ? 'page' : undefined}
                       className={isLast ? 'text-[#f3e6d4]' : ''}
                     >
-                      <span
-                        className={cn(
-                          isLast
-                            ? 'cursor-default'
-                            : 'text-white/70 hover:text-white transition-colors cursor-pointer'
-                        )}
-                      >
-                        {crumb}
-                      </span>
+                      {(() => {
+                        const target = !isLast ? CRUMB_ROUTES[crumb] : undefined;
+                        if (target) {
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => navigate(target)}
+                              className="text-white/70 hover:text-white transition-colors cursor-pointer"
+                            >
+                              {crumb}
+                            </button>
+                          );
+                        }
+                        return (
+                          <span
+                            className={cn(
+                              isLast
+                                ? 'cursor-default'
+                                : 'text-white/70'
+                            )}
+                          >
+                            {crumb}
+                          </span>
+                        );
+                      })()}
                     </li>
                   </React.Fragment>
                 );

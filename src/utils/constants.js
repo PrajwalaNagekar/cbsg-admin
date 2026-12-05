@@ -33,6 +33,7 @@ export const ROUTES = {
   DEPOSIT_ACCOUNTS: '/deposit-accounts',
   DAYBOOK: '/daybook',
   TEAM_STRUCTURE: '/team-structure',
+  TARGETS: '/targets',
   INCENTIVE_LEDGER: '/incentive-ledger',
   PAYOUT_MANAGEMENT: '/payout-management',
   REPORTS: '/reports',
