@@ -95,6 +95,15 @@ export function AddMemberModal({ isOpen, onClose }) {
       return;
     }
 
+    if (!formData.targetId) {
+      if (roleTargets.length === 0) {
+        toast.error('No active Target Level exists for this role. Please create one first.');
+      } else {
+        toast.error('Please select a Target Level.');
+      }
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       await api.post('/admin/agents', {
@@ -103,7 +112,7 @@ export function AddMemberModal({ isOpen, onClose }) {
         phone: formData.phone.trim(),
         role: apiRole,
         branchId: formData.branchId || null,
-        targetId: formData.targetId || null,
+        targetId: formData.targetId,
         teamLeadId: isExecutive ? formData.teamLeadId : null,
       });
 
@@ -253,7 +262,7 @@ export function AddMemberModal({ isOpen, onClose }) {
 
               {/* Target */}
               <div>
-                <label className={labelCls}>Target Level</label>
+                <label className={labelCls}>Target Level *</label>
                 <CustomSelect
                   variant="surface"
                   icon={Award}
@@ -261,7 +270,7 @@ export function AddMemberModal({ isOpen, onClose }) {
                   onChange={(val) => setFormData({ ...formData, targetId: val })}
                   ariaLabel="Target Level"
                   options={[
-                    { value: '', label: 'No target' },
+                    { value: '', label: 'Select target level' },
                     ...roleTargets.map((t) => ({
                       value: t.id,
                       label: `${t.name} (${t.levelNo}) — ₹${t.amount?.toLocaleString('en-IN')}`,

@@ -771,19 +771,6 @@ export function KycReviewPage() {
             </div>
           </div>
 
-          {kyc.approvalMessage && (
-            <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
-              <span className="font-semibold">Approval message: </span>
-              {kyc.approvalMessage}
-            </p>
-          )}
-          {kyc.rejectionReason && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
-              <span className="font-semibold">Rejection message: </span>
-              {kyc.rejectionReason}
-            </p>
-          )}
-
           <div className="space-y-4">
             {Object.entries(SECTION_META).map(([key, meta], index) => {
               const section = kyc[key] || {};

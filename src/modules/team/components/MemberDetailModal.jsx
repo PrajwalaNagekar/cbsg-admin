@@ -226,6 +226,10 @@ export function MemberDetailModal({
       toast.error('Please select a Team Lead this Executive Manager reports to.');
       return;
     }
+    if (!form.targetId) {
+      toast.error('Please select a Target Level.');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -471,7 +475,7 @@ export function MemberDetailModal({
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Target Level</label>
+                  <label className={labelCls}>Target Level *</label>
                   <CustomSelect
                     variant="surface"
                     value={form.targetId}
@@ -480,7 +484,7 @@ export function MemberDetailModal({
                     }
                     ariaLabel="Target Level"
                     options={[
-                      { value: '', label: 'No target assigned' },
+                      { value: '', label: 'Select target level' },
                       ...roleTargets.map((t) => ({
                         value: t.id || t._id,
                         label: `${t.levelNo} · ${t.name}`,
