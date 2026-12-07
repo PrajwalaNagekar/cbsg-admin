@@ -7,13 +7,14 @@ export const transactionsService = {
     search = '',
     status = 'All',
     type = 'All',
+    signal,
   } = {}) {
     const params = { page, limit };
     if (search && search.trim()) params.search = search.trim();
     if (status && status !== 'All') params.status = status;
     if (type && type !== 'All') params.type = type;
 
-    const { data } = await api.get('/admin/transactions', { params });
+    const { data } = await api.get('/admin/transactions', { params, signal });
     const payload = data?.data || {};
 
     return {

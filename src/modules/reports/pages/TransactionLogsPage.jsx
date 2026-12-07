@@ -67,7 +67,7 @@ export function TransactionLogsPage() {
   );
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     transactionsService
       .getTransactions({
         page,
@@ -75,22 +75,25 @@ export function TransactionLogsPage() {
         search: debouncedSearch,
         status: statusFilter,
         type: typeFilter,
+        signal: controller.signal,
       })
       .then((res) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setTransactions(res.transactions);
         setPagination(res.pagination);
         setError('');
       })
       .catch((err) => {
-        if (active) setError(err.message || 'Failed to load transaction logs.');
+        if (!controller.signal.aborted) {
+          setError(err.message || 'Failed to load transaction logs.');
+        }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [page, debouncedSearch, statusFilter, typeFilter]);
 

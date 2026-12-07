@@ -53,23 +53,24 @@ export function UsersRolesPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     usersService
-      .getUsers()
+      .getUsers({}, controller.signal)
       .then((data) => {
-        if (active) {
-          setUsers(data);
-          setError('');
-        }
+        if (controller.signal.aborted) return;
+        setUsers(data);
+        setError('');
       })
       .catch((err) => {
-        if (active) setError(err.message || 'Failed to load staff users.');
+        if (!controller.signal.aborted) {
+          setError(err.message || 'Failed to load staff users.');
+        }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => {
-      active = false;
+      controller.abort();
     };
   }, []);
 

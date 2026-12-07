@@ -102,8 +102,8 @@ export const summarizePermissions = (permissions = {}) => {
 };
 
 export const usersService = {
-  async getUsers(params = {}) {
-    const { data } = await api.get('/admin/users', { params });
+  async getUsers(params = {}, signal) {
+    const { data } = await api.get('/admin/users', { params, signal });
     return Array.isArray(data?.data) ? data.data : [];
   },
 

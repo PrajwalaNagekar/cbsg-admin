@@ -17,8 +17,8 @@ const requestConfig = (photoFile) => {
 };
 
 export const customerService = {
-  async getCustomers(params = {}) {
-    const { data } = await api.get('/admin/customers', { params });
+  async getCustomers(params = {}, signal) {
+    const { data } = await api.get('/admin/customers', { params, signal });
     return (
       data?.data || {
         customers: [],
@@ -28,8 +28,8 @@ export const customerService = {
     );
   },
 
-  async getCustomer(id) {
-    const { data } = await api.get(`/admin/customers/${id}`);
+  async getCustomer(id, signal) {
+    const { data } = await api.get(`/admin/customers/${id}`, { signal });
     return data?.data;
   },
 
@@ -71,8 +71,8 @@ export const customerService = {
     return data?.data;
   },
 
-  async getAgents() {
-    const { data } = await api.get('/admin/agents');
+  async getAgents(signal) {
+    const { data } = await api.get('/admin/agents', { signal });
     return data?.data || [];
   },
 };

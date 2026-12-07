@@ -92,7 +92,7 @@ export function AuditLogPage() {
   );
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     auditService
       .getLogs({
         page,
@@ -100,23 +100,26 @@ export function AuditLogPage() {
         search: debouncedSearch,
         action: actionFilter,
         user: userFilter,
+        signal: controller.signal,
       })
       .then((res) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setLogs(res.logs);
         setPagination(res.pagination);
         setAvailableFilters(res.filters);
         setError('');
       })
       .catch((err) => {
-        if (active) setError(err.message || 'Failed to load audit logs.');
+        if (!controller.signal.aborted) {
+          setError(err.message || 'Failed to load audit logs.');
+        }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [page, debouncedSearch, actionFilter, userFilter]);
 

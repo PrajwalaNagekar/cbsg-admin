@@ -10,13 +10,13 @@ const EMPTY_METRICS = {
 };
 
 export const incentivesService = {
-  async getLedger({ page = 1, limit = 10, search = '' } = {}) {
+  async getLedger({ page = 1, limit = 10, search = '', signal } = {}) {
     const params = { page, limit };
     if (search && search.trim()) {
       params.search = search.trim();
     }
 
-    const { data } = await api.get('/admin/incentives', { params });
+    const { data } = await api.get('/admin/incentives', { params, signal });
     const payload = data?.data || {};
 
     return {

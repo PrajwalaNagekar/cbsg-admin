@@ -19,7 +19,7 @@ const levelRank = (levelNo = '') => {
   return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
 };
 
-export function AddMemberModal({ isOpen, onClose }) {
+export function AddMemberModal({ isOpen, onClose, onAdded }) {
   const [formData, setFormData] = useState({
     name: '',
     role: 'Executive Manager',
@@ -117,6 +117,7 @@ export function AddMemberModal({ isOpen, onClose }) {
       });
 
       setSuccessMsg(true);
+      onAdded?.();
       setTimeout(() => {
         setSuccessMsg(false);
         setFormData({

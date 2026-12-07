@@ -217,8 +217,8 @@ export const teamService = {
   getMetrics: () => ({ ...INITIAL_TEAM_METRICS }),
 
   // Real API: team hierarchy tree
-  async getTeamTree() {
-    const { data } = await api.get('/admin/team/tree');
+  async getTeamTree(signal) {
+    const { data } = await api.get('/admin/team/tree', { signal });
     return data?.data || { tree: [], unassigned: [] };
   },
 

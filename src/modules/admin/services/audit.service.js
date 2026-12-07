@@ -7,13 +7,14 @@ export const auditService = {
     search = '',
     action = 'All',
     user = 'All',
+    signal,
   } = {}) {
     const params = { page, limit };
     if (search && search.trim()) params.search = search.trim();
     if (action && action !== 'All') params.action = action;
     if (user && user !== 'All') params.user = user;
 
-    const { data } = await api.get('/admin/audit-logs', { params });
+    const { data } = await api.get('/admin/audit-logs', { params, signal });
     const payload = data?.data || {};
 
     return {

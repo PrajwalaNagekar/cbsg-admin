@@ -52,23 +52,24 @@ export function BranchesPage() {
   };
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     branchesService
-      .getBranches()
+      .getBranches(controller.signal)
       .then((data) => {
-        if (active) {
-          setBranches(data);
-          setError('');
-        }
+        if (controller.signal.aborted) return;
+        setBranches(data);
+        setError('');
       })
       .catch((err) => {
-        if (active) setError(err.message || 'Failed to load branches.');
+        if (!controller.signal.aborted) {
+          setError(err.message || 'Failed to load branches.');
+        }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => {
-      active = false;
+      controller.abort();
     };
   }, []);
 

@@ -17,7 +17,6 @@ import {
   Clock,
   Settings as SettingsIcon,
   Bell,
-  Target,
   X,
 } from 'lucide-react';
 import Logo from '../common/Logo';

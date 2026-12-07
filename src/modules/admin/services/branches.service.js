@@ -1,13 +1,13 @@
 import { api } from '../../../services/api';
 
 export const branchesService = {
-  async getBranches() {
-    const { data } = await api.get('/admin/branches');
+  async getBranches(signal) {
+    const { data } = await api.get('/admin/branches', { signal });
     return data?.data || [];
   },
 
-  async getBranchById(id) {
-    const { data } = await api.get(`/admin/branches/${id}`);
+  async getBranchById(id, signal) {
+    const { data } = await api.get(`/admin/branches/${id}`, { signal });
     return data?.data;
   },
 

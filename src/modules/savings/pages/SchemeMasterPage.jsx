@@ -12,6 +12,9 @@ import {
   History,
   X,
   User,
+  Eye,
+  EyeOff,
+  ChevronDown,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
@@ -84,6 +87,7 @@ export function SchemeMasterPage() {
   const [showHistory, setShowHistory] = useState(false);
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [expandedRev, setExpandedRev] = useState(null);
   // Load the single plan (if any) on mount
   useEffect(() => {
     let cancelled = false;
@@ -218,6 +222,7 @@ export function SchemeMasterPage() {
   const openHistory = async () => {
     if (!planId) return;
     setShowHistory(true);
+    setExpandedRev(null);
     setHistoryLoading(true);
     try {
       const revs = await savingsService.getPlanHistory(planId);
@@ -250,6 +255,28 @@ export function SchemeMasterPage() {
       year: 'numeric',
     });
   };
+
+  const SNAPSHOT_FIELDS = [
+    { key: 'schemeName', label: 'Scheme name' },
+    { key: 'planType', label: 'Plan type' },
+    { key: 'minimumInvestmentAmount', label: 'Min. investment', money: true },
+    { key: 'payout', label: 'Payout (days)' },
+    { key: 'monthlyInterest', label: 'Monthly interest', suffix: '%' },
+    { key: 'monthlyInterestDate', label: 'Interest date', date: true },
+    { key: 'preClosureRule', label: 'Pre-closure rule' },
+  ];
+
+  const snapshotFieldValue = (snap, field) => {
+    const raw = snap?.[field.key];
+    if (raw === undefined || raw === null || raw === '') return '—';
+    if (field.money) return `₹${Number(raw).toLocaleString('en-IN')}`;
+    if (field.date) return formatInterestDate(raw);
+    if (field.suffix) return `${raw}${field.suffix}`;
+    return String(raw);
+  };
+
+  const isFieldChanged = (rev, fieldKey) =>
+    (rev.changeSummary || []).some((c) => c.startsWith(`${fieldKey}:`));
 
   return (
     <DashboardLayout>
@@ -762,7 +789,13 @@ export function SchemeMasterPage() {
                   No edits recorded yet.
                 </p>
               ) : (
-                history.map((rev) => (
+                history.map((rev) => {
+                  const expanded = expandedRev === rev.id;
+                  const snap = rev.snapshot || {};
+                  const rulesChanged = (rev.changeSummary || []).some((c) =>
+                    c.startsWith('planRules')
+                  );
+                  return (
                   <div
                     key={rev.id}
                     className="rounded-xl border border-[#e8e2d5] bg-[#fbf9f5] p-3.5"
@@ -772,8 +805,18 @@ export function SchemeMasterPage() {
                         <User className="w-3.5 h-3.5 text-[#c88a29]" />
                         {rev.changedByName}
                       </span>
-                      <span className="text-[10px] font-semibold text-[#8a7e75]">
-                        v{rev.version} · {formatHistoryDate(rev.changedAt)}
+                      <span className="flex items-center gap-2">
+                        <span className="text-[10px] font-semibold text-[#8a7e75]">
+                          v{rev.version} · {formatHistoryDate(rev.changedAt)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedRev(expanded ? null : rev.id)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold text-[#7a6e67] hover:text-[#2c1b15] hover:bg-[#ede7dc] transition-colors cursor-pointer"
+                        >
+                          {expanded ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                          {expanded ? 'Hide' : 'View'}
+                        </button>
                       </span>
                     </div>
                     <ul className="mt-2 space-y-1">
@@ -786,8 +829,64 @@ export function SchemeMasterPage() {
                         </li>
                       ))}
                     </ul>
+
+                    {expanded && (
+                      <div className="mt-3 rounded-xl border border-[#ebe4d8] bg-white overflow-hidden">
+                        <div className="px-3.5 py-2.5 bg-[#faf8f4] border-b border-[#f0ebdd] flex items-center gap-1.5">
+                          <ChevronDown className="w-3 h-3 text-[#c88a29]" />
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-[#7a6e67]">
+                            Plan state before this change (v{rev.version})
+                          </span>
+                        </div>
+                        <dl className="px-3.5 py-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
+                          {SNAPSHOT_FIELDS.map((field) => {
+                            const changed = isFieldChanged(rev, field.key);
+                            return (
+                              <div key={field.key} className="min-w-0">
+                                <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#8a7e75]">
+                                  {field.label}
+                                  {changed && (
+                                    <span className="ml-1.5 normal-case font-bold text-[#c88a29]">
+                                      changed
+                                    </span>
+                                  )}
+                                </dt>
+                                <dd
+                                  className={`mt-0.5 text-[11px] font-medium break-words ${
+                                    changed ? 'text-[#2c1b15]' : 'text-[#5e5148]'
+                                  }`}
+                                >
+                                  {snapshotFieldValue(snap, field)}
+                                </dd>
+                              </div>
+                            );
+                          })}
+                        </dl>
+                        <div className="px-3.5 pb-3.5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8a7e75]">
+                            Plan rules {rulesChanged && <span className="normal-case font-bold text-[#c88a29]">(changed)</span>}
+                          </p>
+                          {(snap.planRules || []).length ? (
+                            <ul className="mt-1.5 space-y-1">
+                              {snap.planRules.map((rule, i) => (
+                                <li
+                                  key={i}
+                                  className="text-[11px] text-[#5e5148] bg-[#fbf9f5] rounded-lg px-2.5 py-1.5 border border-[#f0ebdd]"
+                                >
+                                  <span className="font-semibold text-[#2c1b15]">{rule.ruleName}</span>
+                                  {rule.description ? ` — ${rule.description}` : ''}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="mt-1 text-[11px] text-[#8a7e75]">No rules.</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

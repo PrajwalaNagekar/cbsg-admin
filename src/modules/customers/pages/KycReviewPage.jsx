@@ -695,7 +695,7 @@ export function KycReviewPage() {
                 <span>{reloading ? 'Reloading…' : 'Reload'}</span>
               </button>
             )}
-            {isRealRecord && kyc && !allVerified && (
+            {isRealRecord && kyc && pendingCount > 0 && (
               <button
                 type="button"
                 disabled={isSubmitting || hasRejected}
@@ -776,7 +776,10 @@ export function KycReviewPage() {
               const section = kyc[key] || {};
               const Icon = meta.icon;
               const customer = kyc.customer || {};
-              const showApprove = section.status !== 'VERIFIED';
+              // Actions only while the section awaits review — once approved or
+              // rejected they stay hidden until the customer resubmits (section
+              // returns to PENDING via reopenKycSections).
+              const isPending = section.status === 'PENDING';
 
               return (
                 <div
@@ -800,26 +803,32 @@ export function KycReviewPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {showApprove && (
-                        <button
-                          type="button"
-                          disabled={isSubmitting}
-                          onClick={() => handleApproveSectionClick(key)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <CheckCircle className="h-3.5 w-3.5" />
-                          Approve
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={isSubmitting}
-                        onClick={() => openRejectModal(key)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <XCircle className="h-3.5 w-3.5" />
-                        Reject
-                      </button>
+                      {isPending ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() => handleApproveSectionClick(key)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <CheckCircle className="h-3.5 w-3.5" />
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() => openRejectModal(key)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                            Reject
+                          </button>
+                        </>
+                      ) : section.status === 'REJECTED' ? (
+                        <span className="text-[10.5px] font-medium text-[#8a7e75]">
+                          Awaiting customer resubmission
+                        </span>
+                      ) : null}
                     </div>
                   </div>
 

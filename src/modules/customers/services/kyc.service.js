@@ -264,8 +264,8 @@ export const kycService = {
 
   // ---- Real backend endpoints (/admin/kyc) ----
 
-  async getKycList(params = {}) {
-    const { data } = await api.get('/admin/kyc', { params });
+  async getKycList(params = {}, signal) {
+    const { data } = await api.get('/admin/kyc', { params, signal });
     const result = data?.data;
     if (typeof result?.meta?.pending === 'number') {
       emitKycUpdated(result.meta.pending);
@@ -273,8 +273,8 @@ export const kycService = {
     return result;
   },
 
-  async getKycByCustomer(customerId) {
-    const { data } = await api.get(`/admin/kyc/${customerId}`);
+  async getKycByCustomer(customerId, signal) {
+    const { data } = await api.get(`/admin/kyc/${customerId}`, { signal });
     return data?.data;
   },
 

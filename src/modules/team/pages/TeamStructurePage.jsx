@@ -46,21 +46,26 @@ export function TeamStructurePage() {
     setFlatMembers(teamService.getAllMembersFlat(newOrgData));
   };
 
-  const fetchTree = useCallback(async () => {
+  const fetchTree = useCallback(async (signal) => {
     try {
       setLoading(true);
       setLoadError('');
-      const tree = await teamService.getTeamTree();
+      const tree = await teamService.getTeamTree(signal);
+      if (signal?.aborted) return;
       applyOrgData(mapTreeToOrgData(tree));
     } catch (err) {
-      setLoadError(err.message || 'Failed to load team structure.');
+      if (!signal?.aborted) {
+        setLoadError(err.message || 'Failed to load team structure.');
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchTree();
+    const controller = new AbortController();
+    fetchTree(controller.signal);
+    return () => controller.abort();
   }, [fetchTree]);
 
   // Reassign an agent via API, then refresh the tree
@@ -74,14 +79,6 @@ export function TeamStructurePage() {
       showToast(err.message || 'Update failed');
       return false;
     }
-  };
-
-  const pushHistory = (newOrgData) => {
-    setHistory((prev) => [...prev.slice(-9), orgData]);
-    setOrgData(newOrgData);
-    const newMetrics = teamService.calculateMetrics(newOrgData);
-    setMetrics(newMetrics);
-    setFlatMembers(teamService.getAllMembersFlat(newOrgData));
   };
 
   const handleUndo = () => {
@@ -110,36 +107,6 @@ export function TeamStructurePage() {
       { role: 'executive_manager', teamLeadId: targetLeadId },
       'Demoted to Executive Manager'
     );
-  };
-
-  // Add Member
-  const handleAddMember = (newMember) => {
-    if (newMember.role === 'Team Lead') {
-      const next = JSON.parse(JSON.stringify(orgData));
-      next.rightColumn.push({
-        ...newMember,
-        subordinates: [],
-      });
-      pushHistory(next);
-      showToast(`Added ${newMember.name} as Team Lead`);
-    } else {
-      const next = JSON.parse(JSON.stringify(orgData));
-      let added = false;
-      ['leftColumn', 'rightColumn'].forEach((col) => {
-        next[col].forEach((lead) => {
-          if (lead.name === newMember.reportsTo) {
-            if (!lead.subordinates) lead.subordinates = [];
-            lead.subordinates.push(newMember);
-            added = true;
-          }
-        });
-      });
-      if (!added && next.leftColumn[0]) {
-        next.leftColumn[0].subordinates.push(newMember);
-      }
-      pushHistory(next);
-      showToast(`Added ${newMember.name} as Executive Manager under ${newMember.reportsTo}`);
-    }
   };
 
   // All current team leads for dropdown selects
@@ -341,7 +308,7 @@ export function TeamStructurePage() {
         <AddMemberModal
           isOpen={isAddModalOpen}
           onClose={() => setIsAddModalOpen(false)}
-          onAddMember={handleAddMember}
+          onAdded={fetchTree}
         />
 
         {/* Member Details Modal */}

@@ -73,28 +73,36 @@ export function KycQueuePage() {
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  const fetchKycs = useCallback(async () => {
+  const fetchKycs = useCallback(async (signal) => {
     try {
       setLoading(true);
       setError('');
-      const data = await kycService.getKycList({
-        page: pagination.page,
-        limit: PAGE_SIZE,
-        status: FILTER_TO_STATUS[selectedFilter],
-        search: debouncedSearch || undefined,
-      });
+      const data = await kycService.getKycList(
+        {
+          page: pagination.page,
+          limit: PAGE_SIZE,
+          status: FILTER_TO_STATUS[selectedFilter],
+          search: debouncedSearch || undefined,
+        },
+        signal
+      );
+      if (signal?.aborted) return;
       setRecords((data?.kycs || []).map(toRecord));
       setPagination(data?.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
       setMeta(data?.meta || { total: 0, pending: 0, approved: 0, rejected: 0 });
     } catch (err) {
-      setError(err.message || 'Failed to load KYC queue.');
+      if (!signal?.aborted) {
+        setError(err.message || 'Failed to load KYC queue.');
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [pagination.page, selectedFilter, debouncedSearch]);
 
   useEffect(() => {
-    fetchKycs();
+    const controller = new AbortController();
+    fetchKycs(controller.signal);
+    return () => controller.abort();
   }, [fetchKycs]);
 
   // Reset to page 1 when filters/search change

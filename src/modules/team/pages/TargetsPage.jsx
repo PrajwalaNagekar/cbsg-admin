@@ -215,20 +215,26 @@ export function TargetsPage() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadTargets = useCallback(() => {
-    const [rawSortBy, rawOrder] = sortValue.split(':');
-    const isLevelSort = rawSortBy === 'level';
-    const sortBy = isLevelSort ? 'createdAt' : rawSortBy;
-    const order = isLevelSort ? 'asc' : rawOrder;
-    return targetsService.getTargets({
-      page: 1,
-      limit: 50,
-      search: debouncedSearch || undefined,
-      status: statusFilter || undefined,
-      sortBy,
-      order,
-    });
-  }, [debouncedSearch, statusFilter, sortValue]);
+  const loadTargets = useCallback(
+    (signal) => {
+      const [rawSortBy, rawOrder] = sortValue.split(':');
+      const isLevelSort = rawSortBy === 'level';
+      const sortBy = isLevelSort ? 'createdAt' : rawSortBy;
+      const order = isLevelSort ? 'asc' : rawOrder;
+      return targetsService.getTargets(
+        {
+          page: 1,
+          limit: 50,
+          search: debouncedSearch || undefined,
+          status: statusFilter || undefined,
+          sortBy,
+          order,
+        },
+        signal
+      );
+    },
+    [debouncedSearch, statusFilter, sortValue]
+  );
 
   const fetchTargets = useCallback(async () => {
     try {
@@ -245,23 +251,23 @@ export function TargetsPage() {
   }, [loadTargets]);
 
   useEffect(() => {
-    let active = true;
-    loadTargets()
+    const controller = new AbortController();
+    loadTargets(controller.signal)
       .then((data) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setTargets(data.targets || []);
         setMeta(data.meta || { total: (data.targets || []).length });
         setError('');
       })
       .catch((err) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setError(err.message || 'Failed to load targets.');
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [loadTargets]);
 

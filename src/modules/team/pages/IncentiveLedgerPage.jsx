@@ -66,15 +66,16 @@ export function IncentiveLedgerPage() {
   );
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     incentivesService
       .getLedger({
         page,
         limit: PAGE_SIZE,
         search: debouncedSearch,
+        signal: controller.signal,
       })
       .then((res) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setEntries(res.entries);
         setMetrics(res.metrics);
         setFilteredMetrics(res.filteredMetrics);
@@ -82,14 +83,16 @@ export function IncentiveLedgerPage() {
         setError('');
       })
       .catch((err) => {
-        if (active) setError(err.message || 'Failed to load incentive ledger.');
+        if (!controller.signal.aborted) {
+          setError(err.message || 'Failed to load incentive ledger.');
+        }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [page, debouncedSearch]);
 

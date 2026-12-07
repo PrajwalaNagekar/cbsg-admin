@@ -269,31 +269,42 @@ export function Customer360Page() {
       return;
     }
 
-    let active = true;
+    const controller = new AbortController();
 
     customerService
-      .getCustomer(id)
+      .getCustomer(id, controller.signal)
       .then((nextRecord) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         const profile = toProfile(nextRecord);
         setRecord(nextRecord);
         setCustomer(profile);
         setMessageText(`Dear ${profile.name}, your CBSG savings account statement is ready.`);
       })
       .catch((error) => {
-        if (active) setLoadError(error.message || 'Failed to load customer.');
+        if (!controller.signal.aborted) {
+          setLoadError(error.message || 'Failed to load customer.');
+        }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [id]);
 
   useEffect(() => {
-    customerService.getAgents().then(setAgents).catch(() => setAgents([]));
+    const controller = new AbortController();
+    customerService
+      .getAgents(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setAgents(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAgents([]);
+      });
+    return () => controller.abort();
   }, []);
 
   const clearDocPreviews = () => {
