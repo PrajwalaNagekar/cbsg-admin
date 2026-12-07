@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Mail,
-  X,
   FileCheck2,
   Send,
   Pencil,
@@ -15,6 +14,8 @@ import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import Loader from '../../../components/common/Loader';
 import CustomSelect from '../../../components/common/CustomSelect';
+import SideDrawer from '../../../components/common/SideDrawer';
+import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import { customerService } from '../services/customer.service';
 import { ROUTES } from '../../../utils/constants';
 
@@ -975,97 +976,89 @@ export function Customer360Page() {
       )}
 
       {/* 6. Send Message Modal Dialog */}
-      {showMessageModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#ded8cb]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#f0ebdF]">
-              <h3 className="font-bold text-sm text-[#2c1b15]">
-                Send Notification to {customer.name}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowMessageModal(false)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-700 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSendMessage} className="py-4 space-y-3">
-              <div>
-                <label className="text-[11px] font-bold text-[#8a7e75] uppercase block mb-1">
-                  Recipient Contact
-                </label>
-                <input
-                  type="text"
-                  disabled
-                  value={`${customer.name} (${customer.mobile})`}
-                  className="w-full bg-[#f8f5ee] border border-[#e8e2d5] rounded-xl px-3 py-2 text-xs text-[#2c1b15]"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-[#8a7e75] uppercase block mb-1">
-                  Message Content (SMS / WhatsApp)
-                </label>
-                <textarea
-                  rows={4}
-                  value={messageText}
-                  onChange={(e) => setMessageText(e.target.value)}
-                  className="w-full bg-white border border-[#ded8cb] focus:border-[#c88a29] rounded-xl p-3 text-xs text-[#2c1b15] outline-none"
-                  placeholder="Type message to client..."
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowMessageModal(false)}
-                  className="px-3 py-1.5 rounded-xl border border-[#ded8cb] text-xs font-semibold text-[#2c1b15] hover:bg-[#faf8f4] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#2c1b15] hover:bg-[#1a0f0b] text-white text-xs font-semibold cursor-pointer shadow-xs"
-                >
-                  <Send className="w-3 h-3" />
-                  <span>Send Notification</span>
-                </button>
-              </div>
-            </form>
+      <SideDrawer
+        isOpen={showMessageModal}
+        onClose={() => setShowMessageModal(false)}
+        title={customer ? `Send Notification to ${customer.name}` : 'Send Notification'}
+        width="md"
+        bodyClassName="p-5"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowMessageModal(false)}
+              className="px-3 py-1.5 rounded-xl border border-[#ded8cb] text-xs font-semibold text-[#2c1b15] hover:bg-[#faf8f4] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="customer-360-send-message"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#2c1b15] hover:bg-[#1a0f0b] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            >
+              <Send className="w-3 h-3" />
+              <span>Send Notification</span>
+            </button>
           </div>
-        </div>
-      )}
-
-      {pendingDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 border border-[#ded8cb]">
-            <h3 className="text-sm font-bold text-[#2c1b15]">Delete customer</h3>
-            <p className="mt-2 text-xs text-[#7a6e67]">
-              Delete {customer.name}? This removes the customer record.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingDelete(false)}
-                disabled={deleting}
-                className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-semibold"
-              >
-                {deleting ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
+        }
+      >
+        <form id="customer-360-send-message" onSubmit={handleSendMessage} className="space-y-3">
+          <div>
+            <label className="text-[11px] font-bold text-[#8a7e75] uppercase block mb-1">
+              Recipient Contact
+            </label>
+            <input
+              type="text"
+              disabled
+              value={customer ? `${customer.name} (${customer.mobile})` : ''}
+              className="w-full bg-[#f8f5ee] border border-[#e8e2d5] rounded-xl px-3 py-2 text-xs text-[#2c1b15]"
+            />
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="text-[11px] font-bold text-[#8a7e75] uppercase block mb-1">
+              Message Content (SMS / WhatsApp)
+            </label>
+            <textarea
+              rows={4}
+              value={messageText}
+              onChange={(e) => setMessageText(e.target.value)}
+              className="w-full bg-white border border-[#ded8cb] focus:border-[#c88a29] rounded-xl p-3 text-xs text-[#2c1b15] outline-none"
+              placeholder="Type message to client..."
+            />
+          </div>
+        </form>
+      </SideDrawer>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingDelete)}
+        onClose={() => setPendingDelete(false)}
+        title="Delete customer"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPendingDelete(false)}
+              disabled={deleting}
+              className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold cursor-pointer disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+            >
+              {deleting ? 'Deleting…' : 'Delete'}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-xs text-[#7a6e67]">
+          Delete {customer?.name}? This removes the customer record.
+        </p>
+      </ConfirmDialog>
     </DashboardLayout>
   );
 }

@@ -16,6 +16,7 @@ import {
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '../../../components/common/CustomSelect';
+import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import AddTargetModal from '../components/AddTargetModal';
 import { targetsService } from '../services/targets.service';
 import { notify } from '../../../utils/notify';
@@ -213,7 +214,12 @@ export function TargetsPage() {
   const [modalDefaultRole, setModalDefaultRole] = useState('EXECUTIVE_MANAGER');
   const [editingTarget, setEditingTarget] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [cachedPendingDelete, setCachedPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (pendingDelete) setCachedPendingDelete(pendingDelete);
+  }, [pendingDelete]);
 
   const loadTargets = useCallback(
     (signal) => {
@@ -445,49 +451,51 @@ export function TargetsPage() {
         />
       </div>
 
-      {isModalOpen && (
-        <AddTargetModal
-          key={`${editingTarget?.id || 'new'}-${modalDefaultRole}`}
-          isOpen={isModalOpen}
-          onClose={() => {
-            setIsModalOpen(false);
-            setEditingTarget(null);
-          }}
-          target={editingTarget}
-          defaultRole={modalDefaultRole}
-          onCreated={fetchTargets}
-        />
-      )}
+      <AddTargetModal
+        key={`${editingTarget?.id || 'new'}-${modalDefaultRole}`}
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingTarget(null);
+        }}
+        target={editingTarget}
+        defaultRole={modalDefaultRole}
+        onCreated={fetchTargets}
+      />
 
-      {pendingDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 border border-[#ded8cb]">
-            <h3 className="text-sm font-bold text-[#2c1b15]">Delete target</h3>
-            <p className="mt-2 text-xs text-[#7a6e67]">
-              Delete {pendingDelete.name} ({pendingDelete.levelNo})? This cannot
-              be undone.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingDelete(null)}
-                disabled={deleting}
-                className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
-              >
-                {deleting ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
+      <ConfirmDialog
+        isOpen={Boolean(pendingDelete)}
+        onClose={() => setPendingDelete(null)}
+        title="Delete target"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPendingDelete(null)}
+              disabled={deleting}
+              className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold cursor-pointer disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
+            >
+              {deleting ? 'Deleting…' : 'Delete'}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        {(pendingDelete || cachedPendingDelete) && (
+          <p className="text-xs text-[#7a6e67]">
+            Delete {(pendingDelete || cachedPendingDelete).name} (
+            {(pendingDelete || cachedPendingDelete).levelNo})? This cannot be
+            undone.
+          </p>
+        )}
+      </ConfirmDialog>
     </DashboardLayout>
   );
 }

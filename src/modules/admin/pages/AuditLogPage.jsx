@@ -21,12 +21,28 @@ const PAGE_SIZE = 10;
 
 const USER_BADGE_CLASS = {
   'Super Admin': 'bg-[#f4ecd8] text-[#73430c] border-[#e5d4b5]',
+  'Sub-Admin': 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]',
   Customer: 'bg-[#e7f7ed] text-[#0f7642] border-[#c3eed4]',
   self: 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]',
 };
 
 const ACTION_BADGE_CLASS = (action = '') => {
   const lower = action.toLowerCase();
+  if (lower.includes('logged in') || lower === 'login') {
+    return 'bg-[#e7f7ed] text-[#0d7a3e] border-[#c3eed4]';
+  }
+  if (lower.includes('logged out') || lower === 'logout') {
+    return 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]';
+  }
+  if (lower.includes('created') || lower.includes('sent ')) {
+    return 'bg-[#e7f7ed] text-[#0d7a3e] border-[#c3eed4]';
+  }
+  if (lower.includes('updated') || lower.includes('toggled') || lower.includes('configured')) {
+    return 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]';
+  }
+  if (lower.includes('deleted')) {
+    return 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]';
+  }
   if (lower.includes('kyc')) return 'bg-[#fef4e6] text-[#b86200] border-[#fde4c4]';
   if (lower.includes('reassign') || lower.includes('transfer')) {
     return 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]';
@@ -290,7 +306,9 @@ export function AuditLogPage() {
                             <span
                               className={`inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border ${
                                 USER_BADGE_CLASS[log.user] ||
-                                'bg-[#f5f1e9] text-[#2c1b15] border-[#e6dfd1]'
+                                (String(log.user || '').includes('Sub-Admin')
+                                  ? USER_BADGE_CLASS['Sub-Admin']
+                                  : 'bg-[#f5f1e9] text-[#2c1b15] border-[#e6dfd1]')
                               }`}
                             >
                               {log.user === 'self' ? 'Customer (Self)' : log.user}

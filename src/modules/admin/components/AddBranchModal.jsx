@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { City, State } from 'country-state-city';
 import CustomSelect from '../../../components/common/CustomSelect';
+import SideDrawer from '../../../components/common/SideDrawer';
 import useClickOutside from '../../../hooks/useClickOutside';
 import { notify } from '../../../utils/notify';
 
@@ -167,8 +168,6 @@ export function AddBranchModal({
     []
   );
 
-  if (!isOpen) return null;
-
   const handlePhotoChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -247,15 +246,19 @@ export function AddBranchModal({
   const displayPhoto = photoPreview || branch?.photo || '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl border border-[#e8e2d5] shadow-2xl w-full max-w-lg overflow-visible animate-in fade-in duration-200">
-        {/* Header */}
-        <div className="p-5 border-b border-[#f2ede4] flex items-center justify-between bg-[#faf8f4] rounded-t-3xl">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#2c1b15] text-[#cca04b] flex items-center justify-center">
+    <SideDrawer
+      isOpen={isOpen}
+      onClose={onClose}
+      width="md"
+      showClose={false}
+      bodyClassName="p-6 space-y-4 text-xs"
+      header={
+        <div className="px-5 py-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0">
               <Building2 className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-[#2c1b15]">
                 {isEdit ? 'Edit branch' : 'Add new branch'}
               </h3>
@@ -270,162 +273,162 @@ export function AddBranchModal({
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-[#8f8278] hover:text-[#2c1b15] hover:bg-[#ede7dc] transition-colors cursor-pointer"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-
-        {/* Content */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
-          {success ? (
-            <div className="py-8 text-center space-y-2">
-              <div className="w-12 h-12 rounded-full bg-[#e7f7ed] text-[#0d7a3e] flex items-center justify-center mx-auto">
-                <Check className="w-6 h-6" />
-              </div>
-              <h4 className="text-sm font-bold text-[#2c1b15]">
-                {isEdit ? 'Branch Updated Successfully' : 'Branch Created Successfully'}
-              </h4>
-              <p className="text-xs text-[#8f8278]">
-                {isEdit
-                  ? 'Branch details saved.'
-                  : 'Branch ledger and staff mapping initialized.'}
-              </p>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {success ? (
+          <div className="py-8 text-center space-y-2">
+            <div className="w-12 h-12 rounded-full bg-[#e7f7ed] text-[#0d7a3e] flex items-center justify-center mx-auto">
+              <Check className="w-6 h-6" />
             </div>
-          ) : (
-            <>
-              {error && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-                  {error}
-                </div>
-              )}
+            <h4 className="text-sm font-bold text-[#2c1b15]">
+              {isEdit ? 'Branch Updated Successfully' : 'Branch Created Successfully'}
+            </h4>
+            <p className="text-xs text-[#8f8278]">
+              {isEdit
+                ? 'Branch details saved.'
+                : 'Branch ledger and staff mapping initialized.'}
+            </p>
+          </div>
+        ) : (
+          <>
+            {error && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                {error}
+              </div>
+            )}
 
-              {/* Branch Photo */}
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#efe7d8] bg-[#fcfaf6] p-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  {displayPhoto ? (
-                    <img
-                      src={displayPhoto}
-                      alt="Branch preview"
-                      className="w-12 h-12 rounded-xl object-cover border border-[#e8e2d5] shrink-0"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-xl bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0">
-                      <Building2 className="w-5 h-5" />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-[#2c1b15]">Branch Photo</p>
-                    <p className="text-[10px] text-[#8f8278] truncate">
-                      {photoFile ? photoFile.name : 'JPEG, PNG, or WebP (max 5 MB)'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handlePhotoChange}
-                    className="hidden"
+            {/* Branch Photo */}
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#efe7d8] bg-[#fcfaf6] p-3">
+              <div className="flex items-center gap-3 min-w-0">
+                {displayPhoto ? (
+                  <img
+                    src={displayPhoto}
+                    alt="Branch preview"
+                    className="w-12 h-12 rounded-xl object-cover border border-[#e8e2d5] shrink-0"
                   />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e0cba4] bg-white hover:bg-[#faf7f2] text-[11px] font-semibold text-[#2c1b15] cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-[#9e6212]" />
-                    <span>{displayPhoto ? 'Change' : 'Upload'}</span>
-                  </button>
-                  {photoFile && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (photoPreview) URL.revokeObjectURL(photoPreview);
-                        setPhotoFile(null);
-                        setPhotoPreview('');
-                        if (fileInputRef.current) fileInputRef.current.value = '';
-                      }}
-                      title="Remove selected photo"
-                      className="p-1.5 rounded-lg text-[#8f8278] hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                ) : (
+                  <div className="w-12 h-12 rounded-xl bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0">
+                    <Building2 className="w-5 h-5" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-[#2c1b15]">Branch Photo</p>
+                  <p className="text-[10px] text-[#8f8278] truncate">
+                    {photoFile ? photoFile.name : 'JPEG, PNG, or WebP (max 5 MB)'}
+                  </p>
                 </div>
               </div>
 
-              {/* Branch Name */}
-              <div>
-                <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
-                  Branch Name *
-                </label>
+              <div className="flex items-center gap-1.5 shrink-0">
                 <input
-                  type="text"
-                  required
-                  placeholder="e.g. Nashik - College Road"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29]"
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handlePhotoChange}
+                  className="hidden"
                 />
-              </div>
-
-              {/* State (All Indian States & UTs) */}
-              <div>
-                <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
-                  State *
-                </label>
-                <CustomSelect
-                  variant="surface"
-                  value={formData.state}
-                  onChange={handleStateChange}
-                  ariaLabel="State"
-                  options={stateOptions}
-                  className="w-full bg-white text-xs"
-                />
-              </div>
-
-              {/* City (State-based + Manual Entry) */}
-              <div>
-                <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
-                  City *
-                </label>
-                <CitySearchSelect
-                  stateIsoCode={selectedStateObj?.isoCode || ''}
-                  stateName={selectedStateObj?.name || formData.state}
-                  value={formData.city}
-                  onChange={(city) => setFormData((prev) => ({ ...prev, city }))}
-                />
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-3 border-t border-[#f2ede4] flex items-center justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="px-4 py-2 border border-[#e8e2d5] rounded-xl text-xs font-semibold text-[#61554d] hover:bg-[#faf7f2] transition-colors cursor-pointer"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e0cba4] bg-white hover:bg-[#faf7f2] text-[11px] font-semibold text-[#2c1b15] cursor-pointer"
                 >
-                  Cancel
+                  <Upload className="w-3.5 h-3.5 text-[#9e6212]" />
+                  <span>{displayPhoto ? 'Change' : 'Upload'}</span>
                 </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-5 py-2 bg-[#2c1b15] hover:bg-[#432b22] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-60"
-                >
-                  {isSubmitting
-                    ? isEdit
-                      ? 'Saving…'
-                      : 'Creating…'
-                    : isEdit
-                    ? 'Save Changes'
-                    : 'Confirm & Create'}
-                </button>
+                {photoFile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (photoPreview) URL.revokeObjectURL(photoPreview);
+                      setPhotoFile(null);
+                      setPhotoPreview('');
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                    }}
+                    title="Remove selected photo"
+                    className="p-1.5 rounded-lg text-[#8f8278] hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
-            </>
-          )}
-        </form>
-      </div>
-    </div>
+            </div>
+
+            {/* Branch Name */}
+            <div>
+              <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                Branch Name *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Nashik - College Road"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29]"
+              />
+            </div>
+
+            {/* State (All Indian States & UTs) */}
+            <div>
+              <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                State *
+              </label>
+              <CustomSelect
+                variant="surface"
+                value={formData.state}
+                onChange={handleStateChange}
+                ariaLabel="State"
+                options={stateOptions}
+                className="w-full bg-white text-xs"
+              />
+            </div>
+
+            {/* City (State-based + Manual Entry) */}
+            <div>
+              <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                City *
+              </label>
+              <CitySearchSelect
+                stateIsoCode={selectedStateObj?.isoCode || ''}
+                stateName={selectedStateObj?.name || formData.state}
+                value={formData.city}
+                onChange={(city) => setFormData((prev) => ({ ...prev, city }))}
+              />
+            </div>
+
+            {/* Action Buttons */}
+            <div className="pt-3 border-t border-[#f2ede4] flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 border border-[#e8e2d5] rounded-xl text-xs font-semibold text-[#61554d] hover:bg-[#faf7f2] transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="px-5 py-2 bg-[#2c1b15] hover:bg-[#432b22] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-60"
+              >
+                {isSubmitting
+                  ? isEdit
+                    ? 'Saving…'
+                    : 'Creating…'
+                  : isEdit
+                  ? 'Save Changes'
+                  : 'Confirm & Create'}
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+    </SideDrawer>
   );
 }
 

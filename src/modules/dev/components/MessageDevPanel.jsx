@@ -17,6 +17,7 @@ const TYPE_OPTIONS = [
   { value: 'WARNING', label: 'Warning' },
   { value: 'ERROR', label: 'Error' },
   { value: 'PAYMENT', label: 'Payment' },
+  { value: 'RECIEPT', label: 'Receipt' },
   { value: 'BOOKING', label: 'Booking' },
   { value: 'KYC', label: 'KYC' },
   { value: 'SYSTEM', label: 'System' },

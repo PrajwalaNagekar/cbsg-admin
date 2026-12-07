@@ -18,6 +18,7 @@ import {
 import { toast } from 'react-toastify';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import SideDrawer from '../../../components/common/SideDrawer';
 import { mockKycQueueData, kycService } from '../services/kyc.service';
 import { ROUTES } from '../../../utils/constants';
 
@@ -247,6 +248,7 @@ const StatusBadge = ({ status }) => (
 );
 
 function ActionMessageModal({
+  isOpen,
   title,
   subtitle,
   placeholder,
@@ -266,78 +268,16 @@ function ActionMessageModal({
   const disabled = isSubmitting || (required && !value.trim());
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-3xl border border-[#e8e2d5] shadow-2xl w-full max-w-md overflow-hidden">
-        <div className="p-5 border-b border-[#f2ede4] flex items-center justify-between bg-[#faf8f4]">
-          <div>
-            <h3 className="text-sm font-bold text-[#2c1b15]">{title}</h3>
-            <p className="text-[11px] text-[#8f8278] mt-0.5">{subtitle}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-[#8f8278] hover:text-[#2c1b15] hover:bg-[#ede7dc] cursor-pointer"
-          >
-            <XCircle className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-5 text-xs space-y-4">
-          {fields.length > 0 && (
-            <div>
-              <label className="text-[11px] font-bold text-[#2c1b15] block mb-2">
-                Mark wrong fields ({fields.filter((f) => checkedFields[f.key]).length} selected)
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {fields.map((field) => {
-                  const isChecked = Boolean(checkedFields[field.key]);
-                  return (
-                    <label
-                      key={field.key}
-                      className={`flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-colors ${
-                        isChecked
-                          ? 'border-rose-300 bg-rose-50/70'
-                          : 'border-[#e8e2d5] bg-[#faf8f4] hover:border-[#d6ccba]'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => onToggleField?.(field.key)}
-                        className="mt-0.5 h-3.5 w-3.5 rounded accent-rose-600 cursor-pointer shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <span className="block font-semibold text-[#2c1b15]">
-                          {field.label}
-                        </span>
-                        <span className="block text-[10.5px] text-[#7a6e67] truncate">
-                          {field.value}
-                        </span>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="text-[11px] font-bold text-[#2c1b15] block mb-1">
-              Message
-            </label>
-            <textarea
-              rows={4}
-              value={value}
-              onChange={(e) => onChange(e.target.value)}
-              placeholder={placeholder}
-              className={`w-full bg-white border border-[#ded8cb] rounded-lg p-2.5 text-xs text-[#2c1b15] outline-none ${
-                isApprove ? 'focus:border-emerald-500' : 'focus:border-rose-400'
-              }`}
-            />
-          </div>
-        </div>
-
-        <div className="px-5 py-4 border-t border-[#f2ede4] flex items-center justify-end gap-2.5">
+    <SideDrawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title}
+      subtitle={subtitle}
+      width="md"
+      showClose={true}
+      bodyClassName="p-5 text-xs space-y-4"
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
@@ -358,8 +298,61 @@ function ActionMessageModal({
             {isSubmitting ? 'Sending…' : submitLabel}
           </button>
         </div>
+      }
+    >
+      {fields.length > 0 && (
+        <div>
+          <label className="text-[11px] font-bold text-[#2c1b15] block mb-2">
+            Mark wrong fields ({fields.filter((f) => checkedFields[f.key]).length} selected)
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {fields.map((field) => {
+              const isChecked = Boolean(checkedFields[field.key]);
+              return (
+                <label
+                  key={field.key}
+                  className={`flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-colors ${
+                    isChecked
+                      ? 'border-rose-300 bg-rose-50/70'
+                      : 'border-[#e8e2d5] bg-[#faf8f4] hover:border-[#d6ccba]'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={() => onToggleField?.(field.key)}
+                    className="mt-0.5 h-3.5 w-3.5 rounded accent-rose-600 cursor-pointer shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <span className="block font-semibold text-[#2c1b15]">
+                      {field.label}
+                    </span>
+                    <span className="block text-[10.5px] text-[#7a6e67] truncate">
+                      {field.value}
+                    </span>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <label className="text-[11px] font-bold text-[#2c1b15] block mb-1">
+          Message
+        </label>
+        <textarea
+          rows={4}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className={`w-full bg-white border border-[#ded8cb] rounded-lg p-2.5 text-xs text-[#2c1b15] outline-none ${
+            isApprove ? 'focus:border-emerald-500' : 'focus:border-rose-400'
+          }`}
+        />
       </div>
-    </div>
+    </SideDrawer>
   );
 }
 
@@ -382,11 +375,18 @@ export function KycReviewPage() {
   const [error, setError] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [actionModal, setActionModal] = useState(null);
+  const [cachedActionModal, setCachedActionModal] = useState(null);
   const [modalMessage, setModalMessage] = useState('');
   const [checkedFields, setCheckedFields] = useState({});
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preview, setPreview] = useState(null);
+
+  useEffect(() => {
+    if (actionModal) setCachedActionModal(actionModal);
+  }, [actionModal]);
+
+  const activeActionModal = actionModal || cachedActionModal;
 
   const handleReload = useCallback(async () => {
     if (!targetCustomerId) return;
@@ -453,8 +453,6 @@ export function KycReviewPage() {
 
   const closeActionModal = () => {
     setActionModal(null);
-    setModalMessage('');
-    setCheckedFields({});
   };
 
   // ---------- Real API actions ----------
@@ -1039,32 +1037,37 @@ export function KycReviewPage() {
       </div>
 
       {/* ===== Approve / Reject Message Modal ===== */}
-      {actionModal && isRealRecord && (
+      {isRealRecord && (
         <ActionMessageModal
+          isOpen={Boolean(actionModal)}
           title={
-            actionModal.kind === 'approve-all'
+            activeActionModal?.kind === 'approve-all'
               ? 'Approve All KYC Sections'
-              : actionModal.kind === 'approve-section'
-              ? `Approve ${SECTION_META[actionModal.section]?.label}`
-              : actionModal.kind === 'reject-all'
+              : activeActionModal?.kind === 'approve-section'
+              ? `Approve ${SECTION_META[activeActionModal.section]?.label}`
+              : activeActionModal?.kind === 'reject-all'
               ? 'Reject All KYC Sections'
-              : `Reject ${SECTION_META[actionModal.section]?.label}`
+              : activeActionModal?.kind === 'reject-section'
+              ? `Reject ${SECTION_META[activeActionModal.section]?.label}`
+              : 'KYC Action'
           }
           subtitle={
-            actionModal.kind === 'approve-all' || actionModal.kind === 'approve-section'
+            activeActionModal?.kind === 'approve-all' ||
+            activeActionModal?.kind === 'approve-section'
               ? 'Send one approval message to the customer.'
               : 'Send one rejection message to the customer.'
           }
           placeholder={
-            actionModal.kind === 'approve-all' || actionModal.kind === 'approve-section'
+            activeActionModal?.kind === 'approve-all' ||
+            activeActionModal?.kind === 'approve-section'
               ? 'Write an approval message (optional — default message used if blank)…'
               : 'Write the rejection reason for the customer…'
           }
           value={modalMessage}
           onChange={setModalMessage}
           fields={
-            actionModal.kind === 'reject-section'
-              ? (SECTION_FIELDS[actionModal.section] || []).map((field) => ({
+            activeActionModal?.kind === 'reject-section'
+              ? (SECTION_FIELDS[activeActionModal.section] || []).map((field) => ({
                   key: field,
                   label: FIELD_LABELS[field] || field,
                   value: getFieldValue(field, kyc.customer),
@@ -1075,6 +1078,7 @@ export function KycReviewPage() {
           onToggleField={toggleField}
           onClose={closeActionModal}
           onSubmit={() => {
+            if (!actionModal) return;
             if (actionModal.kind === 'approve-all') approveAll(modalMessage);
             else if (actionModal.kind === 'approve-section') {
               approveSection(actionModal.section, modalMessage);
@@ -1085,17 +1089,19 @@ export function KycReviewPage() {
             }
           }}
           submitLabel={
-            actionModal.kind === 'approve-all' || actionModal.kind === 'approve-section'
+            activeActionModal?.kind === 'approve-all' ||
+            activeActionModal?.kind === 'approve-section'
               ? 'Approve & Send'
               : 'Reject & Send'
           }
           isSubmitting={isSubmitting}
           required={
-            actionModal.kind === 'reject-all' ||
-            actionModal.kind === 'reject-section'
+            activeActionModal?.kind === 'reject-all' ||
+            activeActionModal?.kind === 'reject-section'
           }
           tone={
-            actionModal.kind === 'approve-all' || actionModal.kind === 'approve-section'
+            activeActionModal?.kind === 'approve-all' ||
+            activeActionModal?.kind === 'approve-section'
               ? 'approve'
               : 'reject'
           }

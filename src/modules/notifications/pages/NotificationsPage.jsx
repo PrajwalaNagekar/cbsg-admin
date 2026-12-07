@@ -43,6 +43,7 @@ const TYPE_OPTIONS = [
   { value: '', label: 'All Types' },
   { value: 'KYC', label: 'KYC' },
   { value: 'PAYMENT', label: 'Payment' },
+  { value: 'RECIEPT', label: 'Receipt' },
   { value: 'INFO', label: 'Info' },
   { value: 'SUCCESS', label: 'Success' },
   { value: 'WARNING', label: 'Warning' },
@@ -66,6 +67,11 @@ const TYPE_STYLE = {
     Icon: ShieldCheck,
   },
   PAYMENT: {
+    badge: 'bg-[#e7f7ed] text-[#0f7642] border-[#bfe6cd]',
+    iconBg: 'bg-[#e7f7ed] text-[#0f7642]',
+    Icon: CreditCard,
+  },
+  RECIEPT: {
     badge: 'bg-[#e7f7ed] text-[#0f7642] border-[#bfe6cd]',
     iconBg: 'bg-[#e7f7ed] text-[#0f7642]',
     Icon: CreditCard,

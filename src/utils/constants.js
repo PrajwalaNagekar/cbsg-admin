@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
   AUTH_IS_AUTHENTICATED: 'cbsg_auth_is_authenticated',
   AUTH_OTP_ID: 'cbsg_auth_otp_id',
   AUTH_OTP_EMAIL: 'cbsg_auth_otp_email',
+  WEB_FCM_TOKEN: 'cbsg_web_fcm_token',
 };
 
 export const ROUTES = {

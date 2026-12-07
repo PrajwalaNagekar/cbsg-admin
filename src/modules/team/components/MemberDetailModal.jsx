@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import CustomSelect from '../../../components/common/CustomSelect';
+import SideDrawer from '../../../components/common/SideDrawer';
 import { api } from '../../../services/api';
 import { ROUTES } from '../../../utils/constants';
 
@@ -75,6 +76,7 @@ const toEditForm = (agent, member) => ({
 
 export function MemberDetailModal({
   member,
+  isOpen,
   onClose,
   allLeads = [],
   onUpdated,
@@ -82,6 +84,7 @@ export function MemberDetailModal({
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
+  const [cachedMember, setCachedMember] = useState(member);
   const [agent, setAgent] = useState(null);
   const [branches, setBranches] = useState([]);
   const [targets, setTargets] = useState([]);
@@ -96,7 +99,11 @@ export function MemberDetailModal({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!member?.id || member.id === 'unassigned-lead') return;
+    if (member) setCachedMember(member);
+  }, [member]);
+
+  useEffect(() => {
+    if (!isOpen || !member?.id || member.id === 'unassigned-lead') return;
 
     let active = true;
     Promise.all([
@@ -128,13 +135,15 @@ export function MemberDetailModal({
     return () => {
       active = false;
     };
-  }, [member]);
+  }, [isOpen, member]);
 
   useEffect(() => {
     return () => {
       if (photoPreview) URL.revokeObjectURL(photoPreview);
     };
   }, [photoPreview]);
+
+  const currentMember = member || cachedMember;
 
   const branchName = useMemo(() => {
     if (agent?.branchId) {
@@ -145,10 +154,10 @@ export function MemberDetailModal({
         return matched.city ? `${matched.name} (${matched.city})` : matched.name;
       }
     }
-    return member?.branch && member.branch !== '—'
-      ? `${member.branch} Branch`
+    return currentMember?.branch && currentMember.branch !== '—'
+      ? `${currentMember.branch} Branch`
       : 'Not assigned';
-  }, [agent, branches, member]);
+  }, [agent, branches, currentMember]);
 
   const targetObj = useMemo(() => {
     if (!agent?.targetId) return null;
@@ -156,29 +165,35 @@ export function MemberDetailModal({
   }, [agent, targets]);
 
   const reportsToName = useMemo(() => {
-    if ((agent?.role || (member?.role === 'Team Lead' ? 'team_lead' : 'executive_manager')) === 'team_lead') {
+    if (
+      (agent?.role ||
+        (currentMember?.role === 'Team Lead' ? 'team_lead' : 'executive_manager')) ===
+      'team_lead'
+    ) {
       return 'CBSG Admin';
     }
     if (agent?.teamLeadId) {
       const lead = allLeads.find((l) => String(l.id) === String(agent.teamLeadId));
       if (lead) return lead.name;
     }
-    return member?.reportsTo || 'CBSG Admin';
-  }, [agent, allLeads, member]);
+    return currentMember?.reportsTo || 'CBSG Admin';
+  }, [agent, allLeads, currentMember]);
 
-  if (!member) return null;
+  if (!currentMember) return null;
+
+  const drawerOpen = isOpen ?? Boolean(member);
 
   const effectiveRole =
     agent?.role ||
-    (member.role === 'Team Lead' ? 'team_lead' : 'executive_manager');
+    (currentMember.role === 'Team Lead' ? 'team_lead' : 'executive_manager');
   const isTeamLead = effectiveRole === 'team_lead';
   const availableLeads = allLeads.filter(
-    (l) => l.id !== member.id && l.id !== 'unassigned-lead'
+    (l) => l.id !== currentMember.id && l.id !== 'unassigned-lead'
   );
   const displayStatus = agent?.status || 'active';
-  const displayAvatar = photoPreview || agent?.photo || member.avatar;
-  const displayName = agent?.name || member.name;
-  const displayCode = agent?.employeeId || member.code;
+  const displayAvatar = photoPreview || agent?.photo || currentMember.avatar;
+  const displayName = agent?.name || currentMember.name;
+  const displayCode = agent?.employeeId || currentMember.code;
 
   const roleTargets = targets
     .filter(
@@ -190,7 +205,7 @@ export function MemberDetailModal({
     .sort((a, b) => levelRank(a.levelNo) - levelRank(b.levelNo));
 
   const openEdit = () => {
-    setForm(toEditForm(agent, member));
+    setForm(toEditForm(agent, currentMember));
     setPhotoFile(null);
     setPhotoPreview('');
     setIsEditing(true);
@@ -247,11 +262,11 @@ export function MemberDetailModal({
           body.append('teamLeadId', form.teamLeadId);
         }
         body.append('photo', photoFile);
-        response = await api.patch(`/admin/agents/${member.id}`, body, {
+        response = await api.patch(`/admin/agents/${currentMember.id}`, body, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
       } else {
-        response = await api.patch(`/admin/agents/${member.id}`, {
+        response = await api.patch(`/admin/agents/${currentMember.id}`, {
           name: trimmedName,
           email: trimmedEmail,
           phone: trimmedPhone,
@@ -282,10 +297,14 @@ export function MemberDetailModal({
   const labelCls = 'block text-[11px] font-semibold text-[#61554d] mb-1';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl border border-[#e8e2d5] shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in duration-200">
-        {/* Header */}
-        <div className="p-5 border-b border-[#f2ede4] flex items-center justify-between bg-[#faf8f4] shrink-0">
+    <SideDrawer
+      isOpen={drawerOpen}
+      onClose={onClose}
+      width="lg"
+      showClose={false}
+      bodyClassName="p-5 space-y-4 text-xs"
+      header={
+        <div className="px-5 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src={displayAvatar}
@@ -323,7 +342,7 @@ export function MemberDetailModal({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {!isEditing && member.id !== 'unassigned-lead' && (
+            {!isEditing && currentMember.id !== 'unassigned-lead' && (
               <button
                 type="button"
                 onClick={openEdit}
@@ -337,14 +356,38 @@ export function MemberDetailModal({
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg text-[#8f8278] hover:text-[#2c1b15] hover:bg-[#ede7dc] transition-colors cursor-pointer"
+              aria-label="Close"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
-
-        {/* Scrollable Body */}
-        <div className="p-5 space-y-4 text-xs overflow-y-auto flex-1">
+      }
+      footer={
+        !isEditing ? (
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 border border-[#e8e2d5] rounded-xl text-xs font-semibold text-[#61554d] hover:bg-[#faf7f2] transition-colors cursor-pointer"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate(ROUTES.INCENTIVE_LEDGER);
+              }}
+              className="px-4 py-2 bg-[#2c1b15] text-white rounded-xl text-xs font-bold hover:bg-[#432b22] transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              <span>View Ledger</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : null
+      }
+    >
           {loadingDetails && (
             <div className="flex items-center gap-2 text-[11px] text-[#8f8278]">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -548,7 +591,7 @@ export function MemberDetailModal({
                     Customers
                   </div>
                   <div className="text-sm font-bold text-[#2c1b15] mt-0.5">
-                    {agent?.totalCustomer ?? member.customers}
+                    {agent?.totalCustomer ?? currentMember.customers}
                   </div>
                 </div>
                 <div>
@@ -558,7 +601,7 @@ export function MemberDetailModal({
                   <div className="text-sm font-bold text-[#2c1b15] mt-0.5">
                     {agent?.totalSaving != null
                       ? `₹${Number(agent.totalSaving).toLocaleString('en-IN')}`
-                      : member.volume}
+                      : currentMember.volume}
                   </div>
                 </div>
                 <div>
@@ -566,7 +609,7 @@ export function MemberDetailModal({
                     Incentives
                   </div>
                   <div className="text-sm font-bold text-[#9e6212] mt-0.5">
-                    {member.incentives}
+                    {currentMember.incentives}
                   </div>
                 </div>
                 <div>
@@ -689,21 +732,21 @@ export function MemberDetailModal({
               </div>
 
               {/* Direct Reports / Customers */}
-              {isTeamLead && Array.isArray(member.subordinates) && (
+              {isTeamLead && Array.isArray(currentMember.subordinates) && (
                 <div className="p-3.5 rounded-2xl border border-[#f0eae0] bg-[#fcfaf6] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-[#2c1b15] flex items-center gap-1.5">
                       <Coins className="w-3.5 h-3.5 text-[#c88a29]" />
-                      Executive Managers ({member.subordinates.length})
+                      Executive Managers ({currentMember.subordinates.length})
                     </span>
                   </div>
-                  {member.subordinates.length === 0 ? (
+                  {currentMember.subordinates.length === 0 ? (
                     <p className="text-[11px] text-[#8f8278]">
                       No Executive Managers assigned under this Team Lead.
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
-                      {member.subordinates.map((sub) => (
+                      {currentMember.subordinates.map((sub) => (
                         <span
                           key={sub.id}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#e8e2d5] text-[11px] font-medium text-[#2c1b15]"
@@ -719,19 +762,19 @@ export function MemberDetailModal({
                 </div>
               )}
 
-              {!isTeamLead && Array.isArray(member.customerList) && (
+              {!isTeamLead && Array.isArray(currentMember.customerList) && (
                 <div className="p-3.5 rounded-2xl border border-[#f0eae0] bg-[#fcfaf6] space-y-2">
                   <span className="text-[11px] font-bold text-[#2c1b15] flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5 text-[#c88a29]" />
-                    Assigned Customers ({member.customerList.length})
+                    Assigned Customers ({currentMember.customerList.length})
                   </span>
-                  {member.customerList.length === 0 ? (
+                  {currentMember.customerList.length === 0 ? (
                     <p className="text-[11px] text-[#8f8278]">
                       No customers assigned yet.
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
-                      {member.customerList.map((cust) => (
+                      {currentMember.customerList.map((cust) => (
                         <span
                           key={cust.id}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#e8e2d5] text-[11px] font-medium text-[#2c1b15]"
@@ -750,33 +793,7 @@ export function MemberDetailModal({
               )}
             </>
           )}
-        </div>
-
-        {/* Footer buttons */}
-        {!isEditing && (
-          <div className="px-5 py-4 border-t border-[#f2ede4] flex items-center justify-end gap-2 bg-white shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border border-[#e8e2d5] rounded-xl text-xs font-semibold text-[#61554d] hover:bg-[#faf7f2] transition-colors cursor-pointer"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                navigate(ROUTES.INCENTIVE_LEDGER);
-              }}
-              className="px-4 py-2 bg-[#2c1b15] text-white rounded-xl text-xs font-bold hover:bg-[#432b22] transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <span>View Ledger</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+    </SideDrawer>
   );
 }
 

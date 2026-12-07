@@ -315,6 +315,7 @@ export function TeamStructurePage() {
         <MemberDetailModal
           key={selectedMember?.id || 'none'}
           member={selectedMember}
+          isOpen={Boolean(selectedMember)}
           onClose={() => setSelectedMember(null)}
           allLeads={allCurrentLeads}
           onUpdated={fetchTree}

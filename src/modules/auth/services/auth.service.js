@@ -1,5 +1,8 @@
 import { api } from '../../../services/api';
 import storageService from '../../../services/storage.service';
+import { requestWebFcmToken } from '../../../config/firebase';
+import { notificationsService } from '../../notifications/services/notifications.service';
+import { STORAGE_KEYS } from '../../../utils/constants';
 
 class AuthService {
   /**
@@ -46,10 +49,21 @@ class AuthService {
       throw new Error('Session expired. Please sign in again.');
     }
 
+    let fcmToken = null;
+    try {
+      fcmToken = await Promise.race([
+        requestWebFcmToken({ prompt: false }),
+        new Promise((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
+    } catch {
+      fcmToken = null;
+    }
+
     const response = await api.post('/auth/admin/verify-otp', {
       email,
       otp: String(code).replace(/\D/g, ''),
       id: otpId,
+      ...(fcmToken ? { fcmToken } : {}),
     });
 
     const session = response.data?.data || {};
@@ -59,6 +73,9 @@ class AuthService {
       refreshToken: session.refreshToken,
       user: session.user,
     });
+    if (fcmToken) {
+      storageService.set(STORAGE_KEYS.WEB_FCM_TOKEN, fcmToken);
+    }
 
     return {
       success: true,
@@ -72,6 +89,22 @@ class AuthService {
    * Logout staff session
    */
   async logout() {
+    const webFcmToken = storageService.get(STORAGE_KEYS.WEB_FCM_TOKEN, null);
+    const refreshToken = storageService.get(STORAGE_KEYS.AUTH_REFRESH_TOKEN, null);
+
+    try {
+      await api.post('/admin/logout', {
+        ...(refreshToken ? { refreshToken } : {}),
+        ...(webFcmToken ? { fcmToken: webFcmToken } : {}),
+      });
+    } catch {
+      // Still clear local session even if audit/logout API fails.
+    }
+
+    if (webFcmToken) {
+      await notificationsService.unregisterDeviceToken(webFcmToken).catch(() => {});
+      storageService.remove(STORAGE_KEYS.WEB_FCM_TOKEN);
+    }
     storageService.clearAuthState();
   }
 

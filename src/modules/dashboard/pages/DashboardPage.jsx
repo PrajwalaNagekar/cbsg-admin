@@ -5,7 +5,6 @@ import {
   SlidersHorizontal,
   Download,
   TrendingUp,
-  X,
   Sliders,
   AlertCircle,
 } from 'lucide-react';
@@ -13,6 +12,7 @@ import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import { LoadingState } from '../../../components/common/Loader';
 import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
+import SideDrawer from '../../../components/common/SideDrawer';
 import CollectionTrendsChart from '../components/CollectionTrendsChart';
 import {
   dashboardService,
@@ -579,66 +579,54 @@ export function DashboardPage() {
       </div>
 
       {/* Interactive Modal Dialogs */}
-      {activeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#ded8cb]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#f0ebdF]">
-              <h3 className="font-bold text-sm text-[#2c1b15]">
-                Full Portfolio Reports
-              </h3>
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-700 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="py-4 text-xs text-[#5e5148] space-y-3">
-              <p>
-                Live portfolio snapshot synchronized from CBSG Finance Limited
-                production models.
-              </p>
-              <div className="p-3 bg-[#f8f5ee] rounded-xl border border-[#e8e2d5] text-[11px] space-y-1.5">
-                <div>
-                  Deposit Book: <strong>{data.hero.depositBookExact}</strong>
-                </div>
-                <div>
-                  Today&apos;s Collection:{' '}
-                  <strong>{data.collectionTrends.todayAmount}</strong> (
-                  {data.collectionTrends.todayCount} deposits)
-                </div>
-                {data.portfolioPerformance.map((item) => (
-                  <div key={item.id}>
-                    {item.indicator}: <strong>{item.value}</strong>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-[#f0ebdF] flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                className="px-3 py-1.5 rounded-xl border border-[#ded8cb] text-xs font-semibold text-[#2c1b15] hover:bg-[#faf8f4] cursor-pointer"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveModal(null);
-                  navigate(ROUTES.REPORTS);
-                }}
-                className="px-3.5 py-1.5 rounded-xl bg-[#2c1b15] text-white text-xs font-semibold hover:bg-[#1a0f0b] cursor-pointer"
-              >
-                Open Reports
-              </button>
-            </div>
+      <SideDrawer
+        isOpen={Boolean(activeModal)}
+        onClose={() => setActiveModal(null)}
+        title="Full Portfolio Reports"
+        width="md"
+        bodyClassName="p-5 text-xs text-[#5e5148] space-y-3"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveModal(null)}
+              className="px-3 py-1.5 rounded-xl border border-[#ded8cb] text-xs font-semibold text-[#2c1b15] hover:bg-[#faf8f4] cursor-pointer"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveModal(null);
+                navigate(ROUTES.REPORTS);
+              }}
+              className="px-3.5 py-1.5 rounded-xl bg-[#2c1b15] text-white text-xs font-semibold hover:bg-[#1a0f0b] cursor-pointer"
+            >
+              Open Reports
+            </button>
           </div>
+        }
+      >
+        <p>
+          Live portfolio snapshot synchronized from CBSG Finance Limited
+          production models.
+        </p>
+        <div className="p-3 bg-[#f8f5ee] rounded-xl border border-[#e8e2d5] text-[11px] space-y-1.5">
+          <div>
+            Deposit Book: <strong>{data.hero.depositBookExact}</strong>
+          </div>
+          <div>
+            Today&apos;s Collection:{' '}
+            <strong>{data.collectionTrends.todayAmount}</strong> (
+            {data.collectionTrends.todayCount} deposits)
+          </div>
+          {data.portfolioPerformance.map((item) => (
+            <div key={item.id}>
+              {item.indicator}: <strong>{item.value}</strong>
+            </div>
+          ))}
         </div>
-      )}
+      </SideDrawer>
     </DashboardLayout>
   );
 }

@@ -3,6 +3,7 @@ import { X, UserPlus, Phone, Mail, Award, Check, AlertTriangle, Loader2 } from '
 import { toast } from 'react-toastify';
 import { api } from '../../../services/api';
 import CustomSelect from '../../../components/common/CustomSelect';
+import SideDrawer from '../../../components/common/SideDrawer';
 
 const ROLE_MAP = {
   'Executive Manager': 'executive_manager',
@@ -66,8 +67,6 @@ export function AddMemberModal({ isOpen, onClose, onAdded }) {
       })
       .finally(() => setLoading(false));
   }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const handleRoleChange = (role) => {
     setFormData((prev) => ({
@@ -143,15 +142,19 @@ export function AddMemberModal({ isOpen, onClose, onAdded }) {
   const labelCls = 'block text-[11px] font-semibold text-[#61554d] mb-1';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl border border-[#e8e2d5] shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in duration-200">
-        {/* Header */}
-        <div className="p-5 border-b border-[#f2ede4] flex items-center justify-between bg-[#faf8f4]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#2c1b15] text-white flex items-center justify-center">
+    <SideDrawer
+      isOpen={isOpen}
+      onClose={onClose}
+      width="md"
+      showClose={false}
+      bodyClassName="p-6 space-y-4 text-xs"
+      header={
+        <div className="px-5 py-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-[#2c1b15] text-white flex items-center justify-center shrink-0">
               <UserPlus className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-[#2c1b15]">Add team member</h3>
               <p className="text-[11px] text-[#8f8278]">
                 Assign role, hierarchy, branch, and target
@@ -162,193 +165,193 @@ export function AddMemberModal({ isOpen, onClose, onAdded }) {
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-[#8f8278] hover:text-[#2c1b15] hover:bg-[#ede7dc] transition-colors cursor-pointer"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {successMsg ? (
+          <div className="py-8 text-center space-y-2">
+            <div className="w-12 h-12 rounded-full bg-[#e7f7ed] text-[#0d7a3e] flex items-center justify-center mx-auto">
+              <Check className="w-6 h-6" />
+            </div>
+            <h4 className="text-sm font-bold text-[#2c1b15]">Member Added Successfully</h4>
+            <p className="text-xs text-[#8f8278]">Agent created in the system.</p>
+          </div>
+        ) : loading ? (
+          <div className="py-10 flex items-center justify-center gap-2 text-[#8f8278]">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Loading options…</span>
+          </div>
+        ) : (
+          <>
+            {/* Full Name */}
+            <div>
+              <label className={labelCls}>Full Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Ritesh Deshpande"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className={inputCls}
+              />
+            </div>
 
-        {/* Content Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
-          {successMsg ? (
-            <div className="py-8 text-center space-y-2">
-              <div className="w-12 h-12 rounded-full bg-[#e7f7ed] text-[#0d7a3e] flex items-center justify-center mx-auto">
-                <Check className="w-6 h-6" />
-              </div>
-              <h4 className="text-sm font-bold text-[#2c1b15]">Member Added Successfully</h4>
-              <p className="text-xs text-[#8f8278]">Agent created in the system.</p>
-            </div>
-          ) : loading ? (
-            <div className="py-10 flex items-center justify-center gap-2 text-[#8f8278]">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Loading options…</span>
-            </div>
-          ) : (
-            <>
-              {/* Full Name */}
+            {/* Role & Branch */}
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Ritesh Deshpande"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className={inputCls}
+                <label className={labelCls}>Role *</label>
+                <CustomSelect
+                  variant="surface"
+                  value={formData.role}
+                  onChange={handleRoleChange}
+                  ariaLabel="Role"
+                  options={['Executive Manager', 'Team Lead']}
+                  className="w-full bg-white text-xs"
                 />
               </div>
 
-              {/* Role & Branch */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={labelCls}>Role *</label>
-                  <CustomSelect
-                    variant="surface"
-                    value={formData.role}
-                    onChange={handleRoleChange}
-                    ariaLabel="Role"
-                    options={['Executive Manager', 'Team Lead']}
-                    className="w-full bg-white text-xs"
-                  />
-                </div>
-
-                <div>
-                  <label className={labelCls}>Branch</label>
-                  <CustomSelect
-                    variant="surface"
-                    value={formData.branchId}
-                    onChange={(val) => setFormData({ ...formData, branchId: val })}
-                    ariaLabel="Branch"
-                    options={[
-                      { value: '', label: 'Select branch' },
-                      ...branches.map((b) => ({
-                        value: b.id,
-                        label: `${b.name}${b.city ? ` — ${b.city}` : ''}`,
-                      })),
-                    ]}
-                    className="w-full bg-white text-xs"
-                  />
-                </div>
-              </div>
-
-              {/* Reports To — only for Executive Manager */}
-              {isExecutive && (
-                <div>
-                  <label className={labelCls}>Reports To (Team Lead) *</label>
-                  {noTeamLeads ? (
-                    <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
-                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span>
-                        No Team Lead exists yet. Please create a Team Lead first
-                        before adding an Executive Manager.
-                      </span>
-                    </div>
-                  ) : (
-                    <CustomSelect
-                      variant="surface"
-                      value={formData.teamLeadId}
-                      onChange={(val) => setFormData({ ...formData, teamLeadId: val })}
-                      ariaLabel="Reports To Team Lead"
-                      options={[
-                        { value: '', label: 'Select team lead' },
-                        ...teamLeads.map((lead) => ({
-                          value: lead.id,
-                          label: lead.name,
-                        })),
-                      ]}
-                      className="w-full bg-white text-xs"
-                    />
-                  )}
-                </div>
-              )}
-
-              {/* Target */}
               <div>
-                <label className={labelCls}>Target Level *</label>
+                <label className={labelCls}>Branch</label>
                 <CustomSelect
                   variant="surface"
-                  icon={Award}
-                  value={formData.targetId}
-                  onChange={(val) => setFormData({ ...formData, targetId: val })}
-                  ariaLabel="Target Level"
+                  value={formData.branchId}
+                  onChange={(val) => setFormData({ ...formData, branchId: val })}
+                  ariaLabel="Branch"
                   options={[
-                    { value: '', label: 'Select target level' },
-                    ...roleTargets.map((t) => ({
-                      value: t.id,
-                      label: `${t.name} (${t.levelNo}) — ₹${t.amount?.toLocaleString('en-IN')}`,
+                    { value: '', label: 'Select branch' },
+                    ...branches.map((b) => ({
+                      value: b.id,
+                      label: `${b.name}${b.city ? ` — ${b.city}` : ''}`,
                     })),
                   ]}
                   className="w-full bg-white text-xs"
                 />
-                {roleTargets.length === 0 && (
-                  <p className="text-[10.5px] text-[#8f8278] mt-1">
-                    No active targets for this role.
-                  </p>
+              </div>
+            </div>
+
+            {/* Reports To — only for Executive Manager */}
+            {isExecutive && (
+              <div>
+                <label className={labelCls}>Reports To (Team Lead) *</label>
+                {noTeamLeads ? (
+                  <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      No Team Lead exists yet. Please create a Team Lead first
+                      before adding an Executive Manager.
+                    </span>
+                  </div>
+                ) : (
+                  <CustomSelect
+                    variant="surface"
+                    value={formData.teamLeadId}
+                    onChange={(val) => setFormData({ ...formData, teamLeadId: val })}
+                    ariaLabel="Reports To Team Lead"
+                    options={[
+                      { value: '', label: 'Select team lead' },
+                      ...teamLeads.map((lead) => ({
+                        value: lead.id,
+                        label: lead.name,
+                      })),
+                    ]}
+                    className="w-full bg-white text-xs"
+                  />
                 )}
               </div>
+            )}
 
-              {/* Phone & Email */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={labelCls}>Mobile Number *</label>
-                  <div className="relative">
-                    <Phone className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8f8278]" />
-                    <input
-                      type="tel"
-                      required
-                      inputMode="numeric"
-                      pattern="[0-9]{10}"
-                      maxLength={10}
-                      placeholder="98XXXXXXXX"
-                      value={formData.phone}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          phone: e.target.value.replace(/\D/g, '').slice(0, 10),
-                        })
-                      }
-                      className={`${inputCls} pl-9`}
-                    />
-                  </div>
-                </div>
+            {/* Target */}
+            <div>
+              <label className={labelCls}>Target Level *</label>
+              <CustomSelect
+                variant="surface"
+                icon={Award}
+                value={formData.targetId}
+                onChange={(val) => setFormData({ ...formData, targetId: val })}
+                ariaLabel="Target Level"
+                options={[
+                  { value: '', label: 'Select target level' },
+                  ...roleTargets.map((t) => ({
+                    value: t.id,
+                    label: `${t.name} (${t.levelNo}) — ₹${t.amount?.toLocaleString('en-IN')}`,
+                  })),
+                ]}
+                className="w-full bg-white text-xs"
+              />
+              {roleTargets.length === 0 && (
+                <p className="text-[10.5px] text-[#8f8278] mt-1">
+                  No active targets for this role.
+                </p>
+              )}
+            </div>
 
-                <div>
-                  <label className={labelCls}>Work Email *</label>
-                  <div className="relative">
-                    <Mail className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8f8278]" />
-                    <input
-                      type="email"
-                      required
-                      placeholder="name@cbsg.in"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className={`${inputCls} pl-9`}
-                    />
-                  </div>
+            {/* Phone & Email */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}>Mobile Number *</label>
+                <div className="relative">
+                  <Phone className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8f8278]" />
+                  <input
+                    type="tel"
+                    required
+                    inputMode="numeric"
+                    pattern="[0-9]{10}"
+                    maxLength={10}
+                    placeholder="98XXXXXXXX"
+                    value={formData.phone}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        phone: e.target.value.replace(/\D/g, '').slice(0, 10),
+                      })
+                    }
+                    className={`${inputCls} pl-9`}
+                  />
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-3 border-t border-[#f2ede4] flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-4 py-2 border border-[#e8e2d5] rounded-xl text-xs font-semibold text-[#61554d] hover:bg-[#faf7f2] transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting || (isExecutive && noTeamLeads)}
-                  className="px-5 py-2 bg-[#2c1b15] text-white rounded-xl text-xs font-bold hover:bg-[#432b22] transition-colors shadow-xs cursor-pointer disabled:opacity-60"
-                >
-                  {isSubmitting ? 'Creating…' : 'Confirm & Add'}
-                </button>
+              <div>
+                <label className={labelCls}>Work Email *</label>
+                <div className="relative">
+                  <Mail className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8f8278]" />
+                  <input
+                    type="email"
+                    required
+                    placeholder="name@cbsg.in"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className={`${inputCls} pl-9`}
+                  />
+                </div>
               </div>
-            </>
-          )}
-        </form>
-      </div>
-    </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="pt-3 border-t border-[#f2ede4] flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 border border-[#e8e2d5] rounded-xl text-xs font-semibold text-[#61554d] hover:bg-[#faf7f2] transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting || (isExecutive && noTeamLeads)}
+                className="px-5 py-2 bg-[#2c1b15] text-white rounded-xl text-xs font-bold hover:bg-[#432b22] transition-colors shadow-xs cursor-pointer disabled:opacity-60"
+              >
+                {isSubmitting ? 'Creating…' : 'Confirm & Add'}
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+    </SideDrawer>
   );
 }
 

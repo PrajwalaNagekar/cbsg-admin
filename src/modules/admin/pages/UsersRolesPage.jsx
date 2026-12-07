@@ -13,6 +13,7 @@ import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '../../../components/common/CustomSelect';
 import DataTable from '../../../components/common/DataTable';
+import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import { notify } from '../../../utils/notify';
 import { usersService } from '../services/users.service';
 import CreateUserModal from '../components/CreateUserModal';
@@ -36,8 +37,13 @@ export function UsersRolesPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [cachedPendingDelete, setCachedPendingDelete] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (pendingDelete) setCachedPendingDelete(pendingDelete);
+  }, [pendingDelete]);
 
   const loadUsers = useCallback(async () => {
     try {
@@ -416,45 +422,49 @@ export function UsersRolesPage() {
       />
 
       {/* Edit User Modal */}
-      {editingUser && (
-        <EditUserModal
-          key={editingUser.id}
-          isOpen={Boolean(editingUser)}
-          onClose={() => setEditingUser(null)}
-          user={editingUser}
-          onUpdateUser={handleUpdateUser}
-        />
-      )}
+      <EditUserModal
+        key={editingUser?.id || 'edit-user'}
+        isOpen={Boolean(editingUser)}
+        onClose={() => setEditingUser(null)}
+        user={editingUser}
+        onUpdateUser={handleUpdateUser}
+      />
 
-      {/* Delete User Confirmation Modal */}
-      {pendingDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 border border-[#ded8cb] shadow-xl">
-            <h3 className="text-sm font-bold text-[#2c1b15]">Delete staff user</h3>
-            <p className="mt-2 text-xs text-[#7a6e67]">
-              Delete <span className="font-semibold text-[#2c1b15]">{pendingDelete.name}</span>?
-              This permanently removes the disabled staff account.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingDelete(null)}
-                className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold text-[#61554d] hover:bg-[#faf7f2] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={handleDeleteUser}
-                className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-              >
-                {deleting ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
+      {/* Delete User Confirmation */}
+      <ConfirmDialog
+        isOpen={Boolean(pendingDelete)}
+        onClose={() => setPendingDelete(null)}
+        title="Delete staff user"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPendingDelete(null)}
+              className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold text-[#61554d] hover:bg-[#faf7f2] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={handleDeleteUser}
+              className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+            >
+              {deleting ? 'Deleting…' : 'Delete'}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        {(pendingDelete || cachedPendingDelete) && (
+          <p className="text-xs text-[#7a6e67]">
+            Delete{' '}
+            <span className="font-semibold text-[#2c1b15]">
+              {(pendingDelete || cachedPendingDelete).name}
+            </span>
+            ? This permanently removes the disabled staff account.
+          </p>
+        )}
+      </ConfirmDialog>
     </DashboardLayout>
   );
 }

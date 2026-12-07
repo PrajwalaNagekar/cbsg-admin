@@ -19,6 +19,7 @@ import {
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import SkeletonCard from '../../../components/common/SkeletonCard';
+import SideDrawer from '../../../components/common/SideDrawer';
 import { notify } from '../../../utils/notify';
 import {
   initialSchemeConfig,
@@ -755,143 +756,145 @@ export function SchemeMasterPage() {
         </div>
       )}
 
-      {/* Plan edit history modal */}
-      {showHistory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-[#ded8cb] shadow-2xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#f2ede4] bg-[#faf8f4]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-[#2c1b15] text-[#cca04b] flex items-center justify-center">
-                  <History className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[#2c1b15]">Scheme edit history</h3>
-                  <p className="text-[11px] text-[#8f8278]">Who changed what and when</p>
-                </div>
+      {/* Plan edit history drawer */}
+      <SideDrawer
+        isOpen={showHistory}
+        onClose={() => setShowHistory(false)}
+        width="lg"
+        showClose={false}
+        bodyClassName="p-4 space-y-3"
+        header={
+          <div className="px-5 py-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0">
+                <History className="w-4 h-4" />
               </div>
-              <button
-                type="button"
-                onClick={() => setShowHistory(false)}
-                className="p-1.5 rounded-lg text-[#8f8278] hover:text-[#2c1b15] hover:bg-[#ede7dc] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-[#2c1b15]">Scheme edit history</h3>
+                <p className="text-[11px] text-[#8f8278]">Who changed what and when</p>
+              </div>
             </div>
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {historyLoading ? (
-                <div className="flex items-center justify-center gap-2 py-10 text-xs text-[#7a6e67]">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Loading history…
+            <button
+              type="button"
+              onClick={() => setShowHistory(false)}
+              className="p-1.5 rounded-lg text-[#8f8278] hover:text-[#2c1b15] hover:bg-[#ede7dc] cursor-pointer shrink-0"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        }
+      >
+        {historyLoading ? (
+          <div className="flex items-center justify-center gap-2 py-10 text-xs text-[#7a6e67]">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading history…
+          </div>
+        ) : history.length === 0 ? (
+          <p className="py-10 text-center text-xs text-[#8a7e75]">
+            No edits recorded yet.
+          </p>
+        ) : (
+          history.map((rev) => {
+            const expanded = expandedRev === rev.id;
+            const snap = rev.snapshot || {};
+            const rulesChanged = (rev.changeSummary || []).some((c) =>
+              c.startsWith('planRules')
+            );
+            return (
+              <div
+                key={rev.id}
+                className="rounded-xl border border-[#e8e2d5] bg-[#fbf9f5] p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2c1b15]">
+                    <User className="w-3.5 h-3.5 text-[#c88a29]" />
+                    {rev.changedByName}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-[10px] font-semibold text-[#8a7e75]">
+                      v{rev.version} · {formatHistoryDate(rev.changedAt)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedRev(expanded ? null : rev.id)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold text-[#7a6e67] hover:text-[#2c1b15] hover:bg-[#ede7dc] transition-colors cursor-pointer"
+                    >
+                      {expanded ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      {expanded ? 'Hide' : 'View'}
+                    </button>
+                  </span>
                 </div>
-              ) : history.length === 0 ? (
-                <p className="py-10 text-center text-xs text-[#8a7e75]">
-                  No edits recorded yet.
-                </p>
-              ) : (
-                history.map((rev) => {
-                  const expanded = expandedRev === rev.id;
-                  const snap = rev.snapshot || {};
-                  const rulesChanged = (rev.changeSummary || []).some((c) =>
-                    c.startsWith('planRules')
-                  );
-                  return (
-                  <div
-                    key={rev.id}
-                    className="rounded-xl border border-[#e8e2d5] bg-[#fbf9f5] p-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2c1b15]">
-                        <User className="w-3.5 h-3.5 text-[#c88a29]" />
-                        {rev.changedByName}
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <span className="text-[10px] font-semibold text-[#8a7e75]">
-                          v{rev.version} · {formatHistoryDate(rev.changedAt)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setExpandedRev(expanded ? null : rev.id)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold text-[#7a6e67] hover:text-[#2c1b15] hover:bg-[#ede7dc] transition-colors cursor-pointer"
-                        >
-                          {expanded ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                          {expanded ? 'Hide' : 'View'}
-                        </button>
+                <ul className="mt-2 space-y-1">
+                  {(rev.changeSummary || []).map((change, i) => (
+                    <li
+                      key={i}
+                      className="text-[11px] font-mono text-[#5e5148] bg-white rounded-lg px-2.5 py-1 border border-[#f0ebdd]"
+                    >
+                      {change}
+                    </li>
+                  ))}
+                </ul>
+
+                {expanded && (
+                  <div className="mt-3 rounded-xl border border-[#ebe4d8] bg-white overflow-hidden">
+                    <div className="px-3.5 py-2.5 bg-[#faf8f4] border-b border-[#f0ebdd] flex items-center gap-1.5">
+                      <ChevronDown className="w-3 h-3 text-[#c88a29]" />
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-[#7a6e67]">
+                        Plan state before this change (v{rev.version})
                       </span>
                     </div>
-                    <ul className="mt-2 space-y-1">
-                      {(rev.changeSummary || []).map((change, i) => (
-                        <li
-                          key={i}
-                          className="text-[11px] font-mono text-[#5e5148] bg-white rounded-lg px-2.5 py-1 border border-[#f0ebdd]"
-                        >
-                          {change}
-                        </li>
-                      ))}
-                    </ul>
-
-                    {expanded && (
-                      <div className="mt-3 rounded-xl border border-[#ebe4d8] bg-white overflow-hidden">
-                        <div className="px-3.5 py-2.5 bg-[#faf8f4] border-b border-[#f0ebdd] flex items-center gap-1.5">
-                          <ChevronDown className="w-3 h-3 text-[#c88a29]" />
-                          <span className="text-[10px] font-bold uppercase tracking-wide text-[#7a6e67]">
-                            Plan state before this change (v{rev.version})
-                          </span>
-                        </div>
-                        <dl className="px-3.5 py-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
-                          {SNAPSHOT_FIELDS.map((field) => {
-                            const changed = isFieldChanged(rev, field.key);
-                            return (
-                              <div key={field.key} className="min-w-0">
-                                <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#8a7e75]">
-                                  {field.label}
-                                  {changed && (
-                                    <span className="ml-1.5 normal-case font-bold text-[#c88a29]">
-                                      changed
-                                    </span>
-                                  )}
-                                </dt>
-                                <dd
-                                  className={`mt-0.5 text-[11px] font-medium break-words ${
-                                    changed ? 'text-[#2c1b15]' : 'text-[#5e5148]'
-                                  }`}
-                                >
-                                  {snapshotFieldValue(snap, field)}
-                                </dd>
-                              </div>
-                            );
-                          })}
-                        </dl>
-                        <div className="px-3.5 pb-3.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8a7e75]">
-                            Plan rules {rulesChanged && <span className="normal-case font-bold text-[#c88a29]">(changed)</span>}
-                          </p>
-                          {(snap.planRules || []).length ? (
-                            <ul className="mt-1.5 space-y-1">
-                              {snap.planRules.map((rule, i) => (
-                                <li
-                                  key={i}
-                                  className="text-[11px] text-[#5e5148] bg-[#fbf9f5] rounded-lg px-2.5 py-1.5 border border-[#f0ebdd]"
-                                >
-                                  <span className="font-semibold text-[#2c1b15]">{rule.ruleName}</span>
-                                  {rule.description ? ` — ${rule.description}` : ''}
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <p className="mt-1 text-[11px] text-[#8a7e75]">No rules.</p>
-                          )}
-                        </div>
-                      </div>
-                    )}
+                    <dl className="px-3.5 py-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
+                      {SNAPSHOT_FIELDS.map((field) => {
+                        const changed = isFieldChanged(rev, field.key);
+                        return (
+                          <div key={field.key} className="min-w-0">
+                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#8a7e75]">
+                              {field.label}
+                              {changed && (
+                                <span className="ml-1.5 normal-case font-bold text-[#c88a29]">
+                                  changed
+                                </span>
+                              )}
+                            </dt>
+                            <dd
+                              className={`mt-0.5 text-[11px] font-medium break-words ${
+                                changed ? 'text-[#2c1b15]' : 'text-[#5e5148]'
+                              }`}
+                            >
+                              {snapshotFieldValue(snap, field)}
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                    <div className="px-3.5 pb-3.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8a7e75]">
+                        Plan rules {rulesChanged && <span className="normal-case font-bold text-[#c88a29]">(changed)</span>}
+                      </p>
+                      {(snap.planRules || []).length ? (
+                        <ul className="mt-1.5 space-y-1">
+                          {snap.planRules.map((rule, i) => (
+                            <li
+                              key={i}
+                              className="text-[11px] text-[#5e5148] bg-[#fbf9f5] rounded-lg px-2.5 py-1.5 border border-[#f0ebdd]"
+                            >
+                              <span className="font-semibold text-[#2c1b15]">{rule.ruleName}</span>
+                              {rule.description ? ` — ${rule.description}` : ''}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-[#8a7e75]">No rules.</p>
+                      )}
+                    </div>
                   </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+                )}
+              </div>
+            );
+          })
+        )}
+      </SideDrawer>
     </DashboardLayout>
   );
 }

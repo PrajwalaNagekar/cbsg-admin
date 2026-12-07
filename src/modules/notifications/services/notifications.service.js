@@ -60,6 +60,20 @@ export const notificationsService = {
     const { data } = await api.get('/admin/agents');
     return data?.data || [];
   },
+
+  async registerDeviceToken(fcmToken) {
+    if (!fcmToken) return null;
+    const { data } = await api.post('/admin/notifications/token', { fcmToken });
+    return data?.data;
+  },
+
+  async unregisterDeviceToken(fcmToken) {
+    if (!fcmToken) return null;
+    const { data } = await api.delete('/admin/notifications/token', {
+      data: { fcmToken },
+    });
+    return data?.data;
+  },
 };
 
 export default notificationsService;

@@ -6,6 +6,7 @@ import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '../../../components/common/CustomSelect';
 import DataTable from '../../../components/common/DataTable';
+import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import { customerService } from '../services/customer.service';
 import { ROUTES } from '../../../utils/constants';
 
@@ -48,6 +49,13 @@ export function CustomerRecordsPage() {
   const [page, setPage] = useState(1);
   const navigate = useNavigate();
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [cachedPendingDelete, setCachedPendingDelete] = useState(null);
+
+  useEffect(() => {
+    if (pendingDelete) setCachedPendingDelete(pendingDelete);
+  }, [pendingDelete]);
+
+  const deleteTarget = pendingDelete || cachedPendingDelete;
 
   const fetchCustomers = useCallback(async () => {
     try {
@@ -427,32 +435,33 @@ export function CustomerRecordsPage() {
         </div>
       )}
 
-      {pendingDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 border border-[#ded8cb]">
-            <h3 className="text-sm font-bold text-[#2c1b15]">Delete customer</h3>
-            <p className="mt-2 text-xs text-[#7a6e67]">
-              Delete {pendingDelete.name}? This removes the customer record.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingDelete(null)}
-                className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                className="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-semibold"
-              >
-                Delete
-              </button>
-            </div>
+      <ConfirmDialog
+        isOpen={Boolean(pendingDelete)}
+        onClose={() => setPendingDelete(null)}
+        title="Delete customer"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPendingDelete(null)}
+              className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+            >
+              Delete
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <p className="text-xs text-[#7a6e67]">
+          Delete {deleteTarget?.name}? This removes the customer record.
+        </p>
+      </ConfirmDialog>
     </DashboardLayout>
   );
 }
