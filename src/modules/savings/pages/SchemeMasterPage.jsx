@@ -9,6 +9,9 @@ import {
   Percent,
   CalendarDays,
   FileText,
+  History,
+  X,
+  User,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
@@ -78,6 +81,9 @@ export function SchemeMasterPage() {
   const [loadingPlan, setLoadingPlan] = useState(true);
   const [saving, setSaving] = useState(false);
   const [calculatorSavings, setCalculatorSavings] = useState(100);
+  const [showHistory, setShowHistory] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   // Load the single plan (if any) on mount
   useEffect(() => {
     let cancelled = false;
@@ -209,6 +215,31 @@ export function SchemeMasterPage() {
 
   const showForm = !hasPlan || editing;
 
+  const openHistory = async () => {
+    if (!planId) return;
+    setShowHistory(true);
+    setHistoryLoading(true);
+    try {
+      const revs = await savingsService.getPlanHistory(planId);
+      setHistory(revs);
+    } catch {
+      setHistory([]);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const formatHistoryDate = (value) => {
+    if (!value) return '—';
+    return new Date(value).toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  };
+
   const formatInterestDate = (value) => {
     if (!value) return '1st of every month';
     const d = new Date(value);
@@ -227,7 +258,18 @@ export function SchemeMasterPage() {
         title="Savings scheme master"
         subtitle={showForm ? (editing ? 'Edit scheme details' : 'Create your savings scheme') : 'Published scheme overview'}
         actions={
-          showForm ? (
+          <>
+          {planId && (
+            <button
+              type="button"
+              onClick={openHistory}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-medium transition-colors backdrop-blur-sm cursor-pointer select-none"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>History</span>
+            </button>
+          )}
+          {showForm ? (
             <>
               <button
                 type="button"
@@ -282,7 +324,8 @@ export function SchemeMasterPage() {
               <Pencil className="w-3.5 h-3.5" />
               <span>Edit scheme</span>
             </button>
-          )
+          )}
+          </>
         }
         className="mb-5"
       />
@@ -680,6 +723,72 @@ export function SchemeMasterPage() {
                   Start saving
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Plan edit history modal */}
+      {showHistory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-[#ded8cb] shadow-2xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#f2ede4] bg-[#faf8f4]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-[#2c1b15] text-[#cca04b] flex items-center justify-center">
+                  <History className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#2c1b15]">Scheme edit history</h3>
+                  <p className="text-[11px] text-[#8f8278]">Who changed what and when</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHistory(false)}
+                className="p-1.5 rounded-lg text-[#8f8278] hover:text-[#2c1b15] hover:bg-[#ede7dc] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {historyLoading ? (
+                <div className="flex items-center justify-center gap-2 py-10 text-xs text-[#7a6e67]">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Loading history…
+                </div>
+              ) : history.length === 0 ? (
+                <p className="py-10 text-center text-xs text-[#8a7e75]">
+                  No edits recorded yet.
+                </p>
+              ) : (
+                history.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="rounded-xl border border-[#e8e2d5] bg-[#fbf9f5] p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2c1b15]">
+                        <User className="w-3.5 h-3.5 text-[#c88a29]" />
+                        {rev.changedByName}
+                      </span>
+                      <span className="text-[10px] font-semibold text-[#8a7e75]">
+                        v{rev.version} · {formatHistoryDate(rev.changedAt)}
+                      </span>
+                    </div>
+                    <ul className="mt-2 space-y-1">
+                      {(rev.changeSummary || []).map((change, i) => (
+                        <li
+                          key={i}
+                          className="text-[11px] font-mono text-[#5e5148] bg-white rounded-lg px-2.5 py-1 border border-[#f0ebdd]"
+                        >
+                          {change}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

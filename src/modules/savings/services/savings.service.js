@@ -242,6 +242,11 @@ export const savingsService = {
     const { data } = await api.patch(`/admin/plans/${id}`, payload);
     return data?.data;
   },
+
+  async getPlanHistory(id) {
+    const { data } = await api.get(`/admin/plans/${id}/history`);
+    return data?.data || [];
+  },
 };
 
 export default savingsService;
