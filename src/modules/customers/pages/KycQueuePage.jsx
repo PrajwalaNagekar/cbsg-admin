@@ -7,10 +7,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Loader2,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import CustomSelect from '../../../components/common/CustomSelect';
 import DataTable from '../../../components/common/DataTable';
 import { kycService } from '../services/kyc.service';
 import { ROUTES } from '../../../utils/constants';
@@ -216,18 +216,14 @@ export function KycQueuePage() {
                 </button>
               )}
             </div>
-            <select
+            <CustomSelect
+              variant="header"
               value={selectedFilter}
-              onChange={(event) => setSelectedFilter(event.target.value)}
-              aria-label="KYC status"
-              className="bg-white/10 text-xs font-semibold text-white border border-white/20 rounded-full pl-4 pr-8 py-2 outline-none backdrop-blur-sm cursor-pointer [&>option]:text-[#2c1b15]"
-            >
-              {['All', 'Approved', 'Rejected', 'Pending'].map((filter) => (
-                <option key={filter} value={filter}>
-                  {filter}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedFilter}
+              ariaLabel="KYC status"
+              options={['All', 'Approved', 'Rejected', 'Pending']}
+              className="min-w-[128px]"
+            />
           </>
         }
         className="mb-5"
@@ -282,12 +278,7 @@ export function KycQueuePage() {
       </div>
 
       {/* KYC Approval Queue Table */}
-      {loading ? (
-        <div className="flex items-center justify-center py-24 text-stone-500 gap-2">
-          <Loader2 className="w-5 h-5 animate-spin" />
-          <span className="text-sm">Loading KYC queue…</span>
-        </div>
-      ) : error ? (
+      {error && !loading ? (
         <div className="bg-white rounded-2xl border border-[#e8e2d5] p-12 text-center">
           <p className="text-xs text-rose-600 mb-3">{error}</p>
           <button
@@ -303,11 +294,13 @@ export function KycQueuePage() {
           <DataTable
             columns={columns}
             data={records}
+            loading={loading}
+            loadingMessage="Loading KYC queue..."
             emptyMessage="No KYC records match your criteria."
           />
 
           {/* Pagination */}
-          {pagination.totalPages > 1 && (
+          {!loading && pagination.totalPages > 1 && (
             <div className="mt-4 flex items-center justify-between text-xs text-[#7a6e67]">
               <span>
                 Page {pagination.page} of {pagination.totalPages} ·{' '}

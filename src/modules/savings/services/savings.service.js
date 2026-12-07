@@ -27,13 +27,41 @@ export const initialSchemeConfig = {
   ],
 };
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export const calculateTimeProgress = (startDate, endDate, now = new Date()) => {
+  if (!startDate || !endDate) {
+    return { percent: 0, elapsedDays: 0, totalDays: 0, remainingDays: 0 };
+  }
+
+  const startMs = new Date(startDate).setHours(0, 0, 0, 0);
+  const endMs = new Date(endDate).setHours(0, 0, 0, 0);
+  const todayMs = new Date(now).setHours(0, 0, 0, 0);
+
+  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
+    return { percent: 0, elapsedDays: 0, totalDays: 0, remainingDays: 0 };
+  }
+
+  const totalDays = Math.max(1, Math.round((endMs - startMs) / MS_PER_DAY));
+  const rawElapsed = Math.round((todayMs - startMs) / MS_PER_DAY);
+  const elapsedDays = Math.min(totalDays, Math.max(0, rawElapsed));
+  const remainingDays = Math.max(0, totalDays - elapsedDays);
+
+  const rawPct = ((todayMs - startMs) / (endMs - startMs)) * 100;
+  const clampedPct = Math.min(100, Math.max(0, rawPct));
+  const percent = Math.round(clampedPct * 10) / 10;
+
+  return { percent, elapsedDays, totalDays, remainingDays };
+};
+
 export const mockDepositAccounts = [
   {
     id: 'dep-1',
     account: 'A1001',
     customer: 'dodmdd',
     plan: 'Monthly Income Plan',
-    progress: 2.2,
+    startDate: '2026-06-10',
+    endDate: '2027-06-10',
     balance: '₹11,200',
     balanceNumeric: 11200,
     maturity: '10 Jun 2027',
@@ -44,7 +72,8 @@ export const mockDepositAccounts = [
     account: 'A1002',
     customer: 'dodmdd',
     plan: 'Monthly Income Plan',
-    progress: 20.0,
+    startDate: '2026-09-09',
+    endDate: '2027-09-09',
     balance: '₹1,00,000',
     balanceNumeric: 100000,
     maturity: '9 Sept 2027',
@@ -55,7 +84,8 @@ export const mockDepositAccounts = [
     account: 'A1003',
     customer: 'Amit Patel',
     plan: 'Monthly Income Plan',
-    progress: 7.6,
+    startDate: '2026-02-10',
+    endDate: '2028-02-10',
     balance: '₹38,000',
     balanceNumeric: 38000,
     maturity: '10 Feb 2028',
@@ -66,7 +96,8 @@ export const mockDepositAccounts = [
     account: 'A1004',
     customer: 'Sunita Deshmukh',
     plan: 'Monthly Income Plan',
-    progress: 4.9,
+    startDate: '2025-12-10',
+    endDate: '2026-12-10',
     balance: '₹24,500',
     balanceNumeric: 24500,
     maturity: '10 Dec 2026',
@@ -77,7 +108,8 @@ export const mockDepositAccounts = [
     account: 'A1005',
     customer: 'Rohan Kulkarni',
     plan: 'Monthly Income Plan',
-    progress: 0.9,
+    startDate: '2026-04-22',
+    endDate: '2027-04-22',
     balance: '₹4,400',
     balanceNumeric: 4400,
     maturity: '22 Apr 2027',
@@ -88,7 +120,8 @@ export const mockDepositAccounts = [
     account: 'A1006',
     customer: 'Neha Gupta',
     plan: 'Monthly Income Plan',
-    progress: 2.1,
+    startDate: '2026-08-05',
+    endDate: '2027-08-05',
     balance: '₹7,000',
     balanceNumeric: 7000,
     maturity: '5 Aug 2027',
@@ -99,7 +132,8 @@ export const mockDepositAccounts = [
     account: 'A1007',
     customer: 'Lakshmi Reddy',
     plan: 'Monthly Income Plan',
-    progress: 0.8,
+    startDate: '2026-07-01',
+    endDate: '2027-07-01',
     balance: '₹3,800',
     balanceNumeric: 3800,
     maturity: '1 Jul 2027',
@@ -110,7 +144,8 @@ export const mockDepositAccounts = [
     account: 'A1008',
     customer: 'Deepak Yadav',
     plan: 'Monthly Income Plan',
-    progress: 10.0,
+    startDate: '2026-10-07',
+    endDate: '2027-10-07',
     balance: '₹50,000',
     balanceNumeric: 50000,
     maturity: '7 Oct 2027',
@@ -121,7 +156,8 @@ export const mockDepositAccounts = [
     account: 'A1009',
     customer: 'Anjali Menon',
     plan: 'Monthly Income Plan',
-    progress: 100.0,
+    startDate: '2025-12-17',
+    endDate: '2026-12-17',
     balance: '₹5,00,000',
     balanceNumeric: 500000,
     maturity: '17 Dec 2026',
@@ -132,7 +168,8 @@ export const mockDepositAccounts = [
     account: 'A1010',
     customer: 'Suresh Pillai',
     plan: 'Monthly Income Plan',
-    progress: 3.2,
+    startDate: '2026-07-13',
+    endDate: '2028-07-13',
     balance: '₹16,000',
     balanceNumeric: 16000,
     maturity: '13 Jul 2028',
@@ -143,7 +180,8 @@ export const mockDepositAccounts = [
     account: 'A1011',
     customer: 'Manoj Tiwari',
     plan: 'Monthly Income Plan',
-    progress: 0.7,
+    startDate: '2026-09-23',
+    endDate: '2027-09-23',
     balance: '₹3,500',
     balanceNumeric: 3500,
     maturity: '23 Sept 2027',
@@ -154,7 +192,8 @@ export const mockDepositAccounts = [
     account: 'A2013',
     customer: 'Ramesh Gowda',
     plan: 'Monthly Income Plan',
-    progress: 1.2,
+    startDate: '2026-08-17',
+    endDate: '2029-08-17',
     balance: '₹6,000',
     balanceNumeric: 6000,
     maturity: '17 Aug 2029',
@@ -165,7 +204,8 @@ export const mockDepositAccounts = [
     account: 'A2014',
     customer: 'Lakshmi Hegde',
     plan: 'Monthly Income Plan',
-    progress: 0.9,
+    startDate: '2026-08-27',
+    endDate: '2029-08-27',
     balance: '₹4,500',
     balanceNumeric: 4500,
     maturity: '27 Aug 2029',
@@ -176,7 +216,8 @@ export const mockDepositAccounts = [
     account: 'A2015',
     customer: 'Prakash Shetty',
     plan: 'Monthly Income Plan',
-    progress: 0.6,
+    startDate: '2026-09-06',
+    endDate: '2029-09-06',
     balance: '₹3,000',
     balanceNumeric: 3000,
     maturity: '6 Sept 2029',
@@ -219,7 +260,11 @@ export const publishedSchemes = [
 
 export const savingsService = {
   getDepositAccounts() {
-    return mockDepositAccounts;
+    return mockDepositAccounts.map((acc) => ({
+      ...acc,
+      ...calculateTimeProgress(acc.startDate, acc.endDate),
+      progress: calculateTimeProgress(acc.startDate, acc.endDate).percent,
+    }));
   },
 
   getPublishedSchemes() {

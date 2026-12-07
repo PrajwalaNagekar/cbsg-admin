@@ -1,24 +1,31 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, Target, Loader2, Search, X, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Target,
+  Search,
+  X,
+  ArrowUpDown,
+  Briefcase,
+  Crown,
+  Users,
+  Award,
+  Loader2,
+} from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
-import DataTable from '../../../components/common/DataTable';
+import CustomSelect from '../../../components/common/CustomSelect';
 import AddTargetModal from '../components/AddTargetModal';
 import { targetsService } from '../services/targets.service';
 import { notify } from '../../../utils/notify';
 
-const PAGE_SIZE = 10;
-
 const formatINR = (value) =>
   `₹${Number(value || 0).toLocaleString('en-IN')}`;
 
-const ROLE_LABELS = {
-  TEAM_LEAD: 'Team Lead',
-  EXECUTIVE_MANAGER: 'Executive Manager',
-  MANAGER: 'Manager',
-};
-
 const SORT_OPTIONS = [
+  { value: 'level:asc', label: 'Level L1 → L10' },
+  { value: 'level:desc', label: 'Level L10 → L1' },
   { value: 'createdAt:desc', label: 'Newest first' },
   { value: 'createdAt:asc', label: 'Oldest first' },
   { value: 'name:asc', label: 'Name A–Z' },
@@ -29,71 +36,283 @@ const SORT_OPTIONS = [
   { value: 'customer:asc', label: 'Customers low→high' },
 ];
 
+const levelRank = (levelNo = '') => {
+  const match = String(levelNo).match(/(\d+)/);
+  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
+};
+
+function TargetRoleCard({
+  title,
+  subtitle,
+  icon: Icon,
+  accentClass,
+  targets,
+  loading,
+  isTeamLead = false,
+  onAdd,
+  onEdit,
+  onDelete,
+}) {
+  return (
+    <section className="flex flex-col rounded-2xl border border-[#e8e2d5] bg-white shadow-[0_8px_24px_rgba(44,27,21,0.04)] overflow-hidden">
+      {/* Card Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0ebe1] bg-[#faf7f2] px-5 py-4">
+        <div className="flex items-center gap-3">
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${accentClass}`}
+          >
+            <Icon className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-[#2c1b15]">{title}</h2>
+              <span className="rounded-full bg-[#efe7d8] px-2.5 py-0.5 text-[10.5px] font-bold text-[#5e4a2a]">
+                {targets.length} {targets.length === 1 ? 'level' : 'levels'}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-[#7a6e67]">{subtitle}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onAdd}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#2c1b15] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#432b22]"
+        >
+          <Plus className="h-3.5 w-3.5 text-[#cca04b]" />
+          <span>Add target</span>
+        </button>
+      </div>
+
+      {/* Card Body */}
+      <div className="flex-1 p-4 space-y-3">
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-12 text-xs text-[#7a6e67]">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>Loading targets…</span>
+          </div>
+        ) : targets.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#e4dccd] bg-[#fcfaf6] py-12 text-center">
+            <Target className="h-6 w-6 text-[#c8b9a2]" />
+            <p className="mt-2 text-xs font-semibold text-[#5e5148]">
+              No targets configured yet
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#8a7e75]">
+              Click “Add target” above to create a level.
+            </p>
+          </div>
+        ) : (
+          targets.map((t) => (
+            <div
+              key={t.id}
+              className="rounded-xl border border-[#ece5d8] bg-[#fcfaf6] p-3.5 transition-colors hover:border-[#dccfb9]"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg bg-[#2c1b15] px-2 font-mono text-[11px] font-bold text-[#cca04b]">
+                    {t.levelNo}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-xs font-bold text-[#2c1b15]">
+                        {t.name}
+                      </p>
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          t.isActive !== false
+                            ? 'bg-[#e7f7ed] text-[#0f7642]'
+                            : 'bg-[#f3efe6] text-[#8a7e75]'
+                        }`}
+                      >
+                        {t.isActive !== false ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    title="Edit"
+                    onClick={() => onEdit(t)}
+                    className="cursor-pointer rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-[#efe8da] hover:text-[#2c1b15]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Delete"
+                    onClick={() => onDelete(t)}
+                    className="cursor-pointer rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className={`mt-3 grid gap-2 rounded-lg border border-[#efe9dc] bg-white p-2.5 text-[11px] ${
+                  isTeamLead ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+                }`}
+              >
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wide text-[#8a7e75]">
+                    Target Amount
+                  </span>
+                  <span className="font-mono font-bold text-[#2c1b15]">
+                    {formatINR(t.amount)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wide text-[#8a7e75]">
+                    Customers
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#2c1b15]">
+                    <Users className="h-3 w-3 text-[#c88a29]" />
+                    {t.customer}
+                  </span>
+                </div>
+                {isTeamLead && (
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wide text-[#8a7e75]">
+                      Managers
+                    </span>
+                    <span className="font-mono font-semibold text-[#2c1b15]">
+                      {t.managerCount ?? 0}
+                    </span>
+                  </div>
+                )}
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wide text-[#8a7e75]">
+                    Prize
+                  </span>
+                  <span className="inline-flex items-start gap-1 font-semibold text-[#2c1b15]">
+                    <Award className="mt-0.5 h-3 w-3 shrink-0 text-[#c88a29]" />
+                    <span className="break-words">{t.prize || '—'}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function TargetsPage() {
   const [targets, setTargets] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
   const [meta, setMeta] = useState({ total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [sortValue, setSortValue] = useState('createdAt:desc');
-  const [page, setPage] = useState(1);
+  const [sortValue, setSortValue] = useState('level:asc');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalDefaultRole, setModalDefaultRole] = useState('EXECUTIVE_MANAGER');
   const [editingTarget, setEditingTarget] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  const loadTargets = useCallback(() => {
+    const [rawSortBy, rawOrder] = sortValue.split(':');
+    const isLevelSort = rawSortBy === 'level';
+    const sortBy = isLevelSort ? 'createdAt' : rawSortBy;
+    const order = isLevelSort ? 'asc' : rawOrder;
+    return targetsService.getTargets({
+      page: 1,
+      limit: 50,
+      search: debouncedSearch || undefined,
+      status: statusFilter || undefined,
+      sortBy,
+      order,
+    });
+  }, [debouncedSearch, statusFilter, sortValue]);
 
   const fetchTargets = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
-      const [sortBy, order] = sortValue.split(':');
-      const data = await targetsService.getTargets({
-        page,
-        limit: PAGE_SIZE,
-        search: debouncedSearch || undefined,
-        role: roleFilter || undefined,
-        status: statusFilter || undefined,
-        sortBy,
-        order,
-      });
+      const data = await loadTargets();
       setTargets(data.targets || []);
-      setPagination(
-        data.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 }
-      );
-      setMeta(data.meta || { total: 0 });
+      setMeta(data.meta || { total: (data.targets || []).length });
     } catch (err) {
       setError(err.message || 'Failed to load targets.');
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch, roleFilter, statusFilter, sortValue]);
+  }, [loadTargets]);
 
   useEffect(() => {
-    fetchTargets();
-  }, [fetchTargets]);
+    let active = true;
+    loadTargets()
+      .then((data) => {
+        if (!active) return;
+        setTargets(data.targets || []);
+        setMeta(data.meta || { total: (data.targets || []).length });
+        setError('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || 'Failed to load targets.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadTargets]);
 
-  // Debounce search input before hitting the API
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 400);
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  // Any filter change returns to page 1
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, roleFilter, statusFilter, sortValue]);
+  const sortIfLevel = useCallback(
+    (list) => {
+      if (sortValue === 'level:asc') {
+        return [...list].sort(
+          (a, b) => levelRank(a.levelNo) - levelRank(b.levelNo)
+        );
+      }
+      if (sortValue === 'level:desc') {
+        return [...list].sort(
+          (a, b) => levelRank(b.levelNo) - levelRank(a.levelNo)
+        );
+      }
+      return list;
+    },
+    [sortValue]
+  );
 
-  const openCreate = () => {
+  const managerTargets = useMemo(
+    () =>
+      sortIfLevel(
+        targets.filter(
+          (t) => t.role === 'EXECUTIVE_MANAGER' || t.role === 'MANAGER'
+        )
+      ),
+    [targets, sortIfLevel]
+  );
+
+  const teamLeadTargets = useMemo(
+    () => sortIfLevel(targets.filter((t) => t.role === 'TEAM_LEAD')),
+    [targets, sortIfLevel]
+  );
+
+  const openCreate = (role = 'EXECUTIVE_MANAGER') => {
     setEditingTarget(null);
+    setModalDefaultRole(role);
     setIsModalOpen(true);
   };
 
   const openEdit = (target) => {
     setEditingTarget(target);
+    setModalDefaultRole(
+      target.role === 'TEAM_LEAD' ? 'TEAM_LEAD' : 'EXECUTIVE_MANAGER'
+    );
     setIsModalOpen(true);
   };
 
@@ -113,115 +332,12 @@ export function TargetsPage() {
     }
   };
 
-  const totalPages = Math.max(1, pagination.totalPages || 1);
-  const safePage = Math.min(page, totalPages);
-  const rangeStart = pagination.total === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(safePage * PAGE_SIZE, pagination.total);
-
-  const filterSelectCls =
-    'bg-white/10 text-xs font-medium text-white border border-white/20 rounded-full px-4 py-2 outline-none backdrop-blur-sm cursor-pointer [&>option]:text-[#2c1b15]';
-
-  const columns = [
-    {
-      key: 'levelNo',
-      header: 'Level',
-      headerClassName: 'pl-5',
-      render: (t) => (
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0">
-            <Target className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-bold text-[#2c1b15]">{t.name}</p>
-            <p className="text-[10px] font-mono font-semibold text-[#c88a29]">{t.levelNo}</p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'role',
-      header: 'Role',
-      render: (t) => (
-        <span className="text-[#5e5148]">
-          {ROLE_LABELS[t.role] || t.role}
-        </span>
-      ),
-    },
-    {
-      key: 'amount',
-      header: 'Target amount',
-      render: (t) => (
-        <span className="font-bold font-mono text-[#2c1b15]">
-          {formatINR(t.amount)}
-        </span>
-      ),
-    },
-    {
-      key: 'customer',
-      header: 'Customers',
-      render: (t) => (
-        <span className="font-semibold text-[#5e5148] font-mono">
-          {t.customer}
-        </span>
-      ),
-    },
-    {
-      key: 'prize',
-      header: 'Prize / incentive',
-      render: (t) => (
-        <span className="text-[#5e5148]">{t.prize || '—'}</span>
-      ),
-    },
-    {
-      key: 'isActive',
-      header: 'Status',
-      render: (t) => (
-        <span
-          className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
-            t.isActive !== false
-              ? 'bg-[#e7f7ed] text-[#0f7642]'
-              : 'bg-[#f3efe6] text-[#8a7e75]'
-          }`}
-        >
-          {t.isActive !== false ? 'Active' : 'Inactive'}
-        </span>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Action',
-      align: 'right',
-      headerClassName: 'pr-5',
-      cellClassName: 'pr-5 whitespace-nowrap',
-      render: (t) => (
-        <>
-          <button
-            type="button"
-            title="Edit"
-            onClick={() => openEdit(t)}
-            className="p-1.5 text-stone-400 hover:text-[#2c1b15] hover:bg-[#f6f2e9] rounded-lg transition-colors"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Delete"
-            onClick={() => setPendingDelete(t)}
-            className="p-1.5 text-stone-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </>
-      ),
-    },
-  ];
-
   return (
     <DashboardLayout>
       <PageHeader
-        crumbs={['Home', 'Team & Incentives', 'Targets']}
+        crumbs={['Home', 'Team & Incentives', 'Add Target']}
         title="Targets"
-        subtitle={`${meta.total} target ${meta.total === 1 ? 'level' : 'levels'} configured`}
+        subtitle={`${meta.total} target ${meta.total === 1 ? 'level' : 'levels'} configured across Manager & Team Lead`}
         actions={
           <>
             {/* Search */}
@@ -245,50 +361,37 @@ export function TargetsPage() {
               )}
             </div>
 
-            {/* Role filter */}
-            <select
-              value={roleFilter}
-              onChange={(event) => setRoleFilter(event.target.value)}
-              className={filterSelectCls}
-            >
-              <option value="">All roles</option>
-              <option value="TEAM_LEAD">Team Lead</option>
-              <option value="EXECUTIVE_MANAGER">Executive Manager</option>
-              <option value="MANAGER">Manager</option>
-            </select>
-
             {/* Status filter */}
-            <select
+            <CustomSelect
+              variant="header"
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-              className={filterSelectCls}
-            >
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
+              onChange={setStatusFilter}
+              ariaLabel="Filter by status"
+              options={[
+                { value: '', label: 'All statuses' },
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+              ]}
+              className="min-w-[124px]"
+            />
 
             {/* Sort */}
-            <div className="relative">
-              <ArrowUpDown className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <select
-                value={sortValue}
-                onChange={(event) => setSortValue(event.target.value)}
-                className={`${filterSelectCls} pl-8 pr-4`}
-                title="Sort targets"
-              >
-                {SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <CustomSelect
+              variant="header"
+              icon={ArrowUpDown}
+              value={sortValue}
+              onChange={setSortValue}
+              ariaLabel="Sort targets"
+              title="Sort targets"
+              options={SORT_OPTIONS}
+              align="right"
+              className="min-w-[152px]"
+            />
 
             {/* Add target */}
             <button
               type="button"
-              onClick={openCreate}
+              onClick={() => openCreate('EXECUTIVE_MANAGER')}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer select-none"
             >
               <Plus className="w-4 h-4" />
@@ -308,88 +411,47 @@ export function TargetsPage() {
         </div>
       )}
 
-      {loading ? (
-        <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs p-8 flex items-center justify-center gap-2 text-sm text-[#7a6e67]">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          Loading targets…
-        </div>
-      ) : (
-        <DataTable
-          columns={columns}
-          data={targets}
-          emptyMessage="No targets match your criteria."
+      {/* 2-Card Layout: Executive Manager & Team Lead */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <TargetRoleCard
+          title="Executive Manager"
+          subtitle="Target slabs for Executive Managers"
+          icon={Briefcase}
+          accentClass="bg-[#2c1b15] text-[#cca04b]"
+          targets={managerTargets}
+          loading={loading}
+          onAdd={() => openCreate('EXECUTIVE_MANAGER')}
+          onEdit={openEdit}
+          onDelete={setPendingDelete}
+        />
+
+        <TargetRoleCard
+          title="Team Lead"
+          subtitle="Target slabs for Team Leads"
+          icon={Crown}
+          accentClass="bg-[#fef1db] text-[#b46500]"
+          targets={teamLeadTargets}
+          loading={loading}
+          isTeamLead
+          onAdd={() => openCreate('TEAM_LEAD')}
+          onEdit={openEdit}
+          onDelete={setPendingDelete}
+        />
+      </div>
+
+      {isModalOpen && (
+        <AddTargetModal
+          key={`${editingTarget?.id || 'new'}-${modalDefaultRole}`}
+          isOpen={isModalOpen}
+          onClose={() => {
+            setIsModalOpen(false);
+            setEditingTarget(null);
+          }}
+          target={editingTarget}
+          defaultRole={modalDefaultRole}
+          onCreated={fetchTargets}
         />
       )}
-
-      {/* Pagination */}
-      {!loading && pagination.total > 0 && (
-        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-          <p className="text-[11px] font-medium text-[#8a6d3b]">
-            Showing <span className="font-bold text-[#2c1b15]">{rangeStart}–{rangeEnd}</span> of{' '}
-            <span className="font-bold text-[#2c1b15]">{pagination.total}</span> targets
-          </p>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={safePage <= 1}
-              aria-label="Previous page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
-              .reduce((acc, n, idx, arr) => {
-                if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-                acc.push(n);
-                return acc;
-              }, [])
-              .map((item, idx) =>
-                item === '…' ? (
-                  <span key={`ellipsis-${idx}`} className="px-1 text-[11px] font-semibold text-[#8a6d3b]">…</span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setPage(item)}
-                    aria-label={`Page ${item}`}
-                    aria-current={item === safePage ? 'page' : undefined}
-                    className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                      item === safePage
-                        ? 'bg-[#2c1b15] text-white shadow-xs'
-                        : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                    }`}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={safePage >= totalPages}
-              aria-label="Next page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      <AddTargetModal
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setEditingTarget(null);
-        }}
-        target={editingTarget}
-        onCreated={fetchTargets}
-      />
 
       {pendingDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40">
@@ -404,7 +466,7 @@ export function TargetsPage() {
                 type="button"
                 onClick={() => setPendingDelete(null)}
                 disabled={deleting}
-                className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold"
+                className="px-3 py-1.5 rounded-xl border border-[#e8e2d5] text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
@@ -412,7 +474,7 @@ export function TargetsPage() {
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting}
-                className="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-semibold disabled:opacity-60"
+                className="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
               >
                 {deleting ? 'Deleting…' : 'Delete'}
               </button>

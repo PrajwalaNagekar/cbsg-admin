@@ -19,9 +19,9 @@ export function ReportCard({ report, onPreview }) {
         </div>
 
         {/* Chart Canvas Area */}
-        <div className="mt-4 flex gap-2 h-36 pt-2">
+        <div className="mt-4 flex gap-2 h-40 pt-2">
           {/* Y-Axis Labels */}
-          <div className="flex flex-col justify-between text-[9px] text-[#8f8278] font-mono pr-1 text-right select-none w-10 shrink-0">
+          <div className="flex flex-col justify-between text-[9px] text-[#8f8278] font-mono pr-1 text-right select-none w-12 shrink-0 pb-4">
             {report.yAxis.map((val, idx) => (
               <span key={idx} className="leading-none">
                 {val}
@@ -29,32 +29,47 @@ export function ReportCard({ report, onPreview }) {
             ))}
           </div>
 
-          {/* Chart Plotting Area with Base Grid */}
-          <div className="flex-1 relative flex items-end justify-around border-b border-[#e8e2d5] border-l border-[#f0eae0] pl-2 pb-0.5">
-            {/* Subtle Horizontal grid lines */}
-            <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-30">
-              <div className="border-b border-dashed border-[#e8e2d5] w-full" />
-              <div className="border-b border-dashed border-[#e8e2d5] w-full" />
-              <div className="border-b border-dashed border-[#e8e2d5] w-full" />
-              <div className="border-b border-dashed border-[#e8e2d5] w-full" />
-              <div className="w-full" />
+          {/* Chart Plotting Area + X-Axis Labels */}
+          <div className="flex-1 flex flex-col min-w-0">
+            <div className="flex-1 relative flex items-end justify-around border-b border-[#e8e2d5] border-l border-[#f0eae0] pl-2 pb-0.5">
+              {/* Subtle Horizontal grid lines */}
+              <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-30">
+                <div className="border-b border-dashed border-[#e8e2d5] w-full" />
+                <div className="border-b border-dashed border-[#e8e2d5] w-full" />
+                <div className="border-b border-dashed border-[#e8e2d5] w-full" />
+                <div className="border-b border-dashed border-[#e8e2d5] w-full" />
+                <div className="w-full" />
+              </div>
+
+              {/* Ochre Golden Bars */}
+              {report.bars.map((bar, idx) => (
+                <div
+                  key={idx}
+                  className="relative flex flex-col items-center justify-end h-full z-10 group/bar"
+                  style={{ width: `${bar.widthPct}%` }}
+                >
+                  <div
+                    className="w-full bg-[#c99b44] hover:bg-[#b58732] rounded-t-xs transition-all duration-300"
+                    style={{ height: `${bar.heightPct}%` }}
+                    title={`${bar.label}: ${Number(bar.value || 0).toLocaleString('en-IN')}`}
+                  />
+                </div>
+              ))}
             </div>
 
-            {/* Ochre Golden Bars */}
-            {report.bars.map((bar, idx) => (
-              <div
-                key={idx}
-                className="relative flex flex-col items-center justify-end h-full z-10 group/bar"
-                style={{ width: `${bar.widthPct}%` }}
-              >
-                {/* Bar */}
-                <div
-                  className="w-full bg-[#c99b44] hover:bg-[#b58732] rounded-t-xs transition-all duration-300"
-                  style={{ height: `${bar.heightPct}%` }}
-                  title={`${bar.label}: ${bar.value.toLocaleString('en-IN')}`}
-                />
-              </div>
-            ))}
+            {/* X-Axis Bar Labels */}
+            <div className="flex items-center justify-around pl-2 pt-1">
+              {report.bars.map((bar, idx) => (
+                <span
+                  key={idx}
+                  className="text-[9px] text-[#8f8278] truncate text-center px-0.5"
+                  style={{ maxWidth: `${Math.max(bar.widthPct + 8, 22)}%` }}
+                  title={bar.label}
+                >
+                  {bar.label}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -70,11 +85,12 @@ export function ReportCard({ report, onPreview }) {
           <span>Preview</span>
         </button>
 
-        <span className="text-[10px] text-[#8f8278] font-mono">Q3 FY26-27</span>
+        <span className="text-[10px] text-[#8f8278] font-mono">
+          {report.periodLabel || 'Live Audit'}
+        </span>
       </div>
     </div>
   );
 }
 
 export default ReportCard;
-

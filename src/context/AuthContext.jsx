@@ -1,6 +1,7 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { AuthContext } from './AuthContextInstance';
 import authService from '../modules/auth/services/auth.service';
+import { api } from '../services/api';
 import storageService from '../services/storage.service';
 import { STORAGE_KEYS } from '../utils/constants';
 
@@ -31,12 +32,59 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
 
+  const lastProfileSyncRef = useRef(0);
+
   useEffect(() => {
-    // Auth state is read synchronously from storage in the initializer;
-    // keep the splash loader visible briefly so refresh shows feedback.
-    const timer = setTimeout(() => setLoading(false), 600);
-    return () => clearTimeout(timer);
-  }, []);
+    let active = true;
+    const timer = setTimeout(() => {
+      if (active) setLoading(false);
+    }, 600);
+
+    if (!authState.isAuthenticated || !authState.token) {
+      return () => {
+        active = false;
+        clearTimeout(timer);
+      };
+    }
+
+    const syncProfile = (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastProfileSyncRef.current < 3000) return;
+      lastProfileSyncRef.current = now;
+
+      api
+        .get('/admin/profile')
+        .then((res) => {
+          if (!active) return;
+          const profile = res.data?.data;
+          if (profile) {
+            setAuthState((prev) => {
+              const nextUser = { ...(prev.user || {}), ...profile };
+              storageService.set(STORAGE_KEYS.AUTH_USER, nextUser);
+              return { ...prev, user: nextUser };
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    syncProfile(true);
+
+    const handleFocus = () => syncProfile(false);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncProfile(false);
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [authState.isAuthenticated, authState.token]);
 
   /**
    * Step 1: Sign in with credentials
@@ -68,6 +116,7 @@ export function AuthProvider({ children }) {
       const response = await authService.verifyTwoFactor(code, authState.user);
       setAuthState((prev) => ({
         ...prev,
+        user: response.user || prev.user,
         token: response.token,
         isAuthenticated: true,
       }));

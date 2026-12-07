@@ -1,22 +1,20 @@
 import React, { useState, useMemo } from 'react';
 import {
   Download,
-  ChevronDown,
   BookOpen,
   CheckCircle2,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
+import CustomSelect from '../../../components/common/CustomSelect';
 import {
   daybookSummary,
-  todayDaybookEntries,
   customerSavingsPassbook,
 } from '../services/daybook.service';
 
 export function DaybookPage() {
   const [summary] = useState(daybookSummary);
-  const [todayEntries] = useState(todayDaybookEntries);
   const [passbook] = useState(customerSavingsPassbook);
   const [selectedCustomer, setSelectedCustomer] = useState('All customers');
   const [selectedMode, setSelectedMode] = useState('All modes');
@@ -39,22 +37,6 @@ export function DaybookPage() {
       return matchCust && matchMode;
     });
   }, [passbook, selectedCustomer, selectedMode]);
-
-  const daybookColumns = [
-    { key: 'time', header: 'TIME', headerClassName: 'pl-5 pr-3', cellClassName: 'py-3 pl-5 pr-3' },
-    { key: 'receipt', header: 'RECEIPT', cellClassName: 'py-3 px-3' },
-    { key: 'customer', header: 'CUSTOMER', cellClassName: 'py-3 px-3' },
-    { key: 'account', header: 'ACCOUNT', cellClassName: 'py-3 px-3' },
-    { key: 'mode', header: 'MODE', cellClassName: 'py-3 px-3' },
-    { key: 'savings', header: 'CUSTOMER SAVINGS', cellClassName: 'py-3 px-3' },
-    {
-      key: 'status',
-      header: 'STATUS',
-      headerClassName: 'pr-5 pl-3 text-right',
-      cellClassName: 'py-3 pr-5 pl-3 text-right',
-      align: 'right',
-    },
-  ];
 
   const passbookColumns = [
     {
@@ -226,48 +208,31 @@ export function DaybookPage() {
 
       {/* 4. Filter Dropdowns */}
       <div className="mb-4 flex items-center gap-3">
-        {/* All customers dropdown */}
-        <div className="relative">
-          <select
-            value={selectedCustomer}
-            onChange={(e) => setSelectedCustomer(e.target.value)}
-            className="appearance-none bg-white text-xs font-semibold text-[#2c1b15] border border-[#ded8cb] rounded-full pl-3.5 pr-8 py-2 shadow-2xs outline-none cursor-pointer hover:border-[#c8bfb0] transition-colors"
-          >
-            {customerOptions.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="w-3.5 h-3.5 text-[#8c8076] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+        <CustomSelect
+          variant="compact"
+          value={selectedCustomer}
+          onChange={setSelectedCustomer}
+          ariaLabel="Filter by customer"
+          options={customerOptions}
+          className="py-2 min-w-[144px]"
+        />
 
-        {/* All modes dropdown */}
-        <div className="relative">
-          <select
-            value={selectedMode}
-            onChange={(e) => setSelectedMode(e.target.value)}
-            className="appearance-none bg-white text-xs font-semibold text-[#2c1b15] border border-[#ded8cb] rounded-full pl-3.5 pr-8 py-2 shadow-2xs outline-none cursor-pointer hover:border-[#c8bfb0] transition-colors"
-          >
-            <option value="All modes">All modes</option>
-            <option value="UPI">UPI</option>
-            <option value="Bank">Bank Transfer</option>
-            <option value="Cash">Cash</option>
-          </select>
-          <ChevronDown className="w-3.5 h-3.5 text-[#8c8076] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
-      </div>
-
-      {/* 5. Today's Daybook Table (Empty State) */}
-      <div className="mb-8">
-        <DataTable
-          columns={daybookColumns}
-          data={todayEntries}
-          emptyMessage="No entries yet today."
+        <CustomSelect
+          variant="compact"
+          value={selectedMode}
+          onChange={setSelectedMode}
+          ariaLabel="Filter by payment mode"
+          options={[
+            { value: 'All modes', label: 'All modes' },
+            { value: 'UPI', label: 'UPI' },
+            { value: 'Bank', label: 'Bank Transfer' },
+            { value: 'Cash', label: 'Cash' },
+          ]}
+          className="py-2 min-w-[136px]"
         />
       </div>
 
-      {/* 6. Customer Savings Passbook Section */}
+      {/* 5. Customer Savings Passbook Section */}
       <div className="space-y-3">
         <h3 className="text-sm font-bold text-[#2c1b15]">
           Customer savings passbook

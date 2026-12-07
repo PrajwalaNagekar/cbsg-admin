@@ -87,31 +87,70 @@ export const INITIAL_PAYOUTS = [
   },
 ];
 
+const STORAGE_KEY = 'cbsg_admin_payouts_v1';
+
+const readStore = () => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    }
+  } catch {
+    // Fallback to initial seed
+  }
+  return JSON.parse(JSON.stringify(INITIAL_PAYOUTS));
+};
+
+const writeStore = (payouts) => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payouts));
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+  return payouts;
+};
+
 export const payoutsService = {
-  getPayouts: () => JSON.parse(JSON.stringify(INITIAL_PAYOUTS)),
-  approvePayout: (payouts, id) => {
-    return payouts.map((p) => {
+  getPayouts: () => readStore(),
+  approvePayout: (payouts, id, comment = '') => {
+    const trimmed = String(comment || '').trim();
+    const updated = payouts.map((p) => {
       if (p.id === id) {
         return {
           ...p,
           status: 'Settled',
-          comments: 'Approved by Sanjay Kulkarni (Super Admin)',
+          comments: trimmed || 'Approved by Sanjay Kulkarni (Super Admin)',
         };
       }
       return p;
     });
+    return writeStore(updated);
   },
   rejectPayout: (payouts, id, reason = 'Maker verification query') => {
-    return payouts.map((p) => {
+    const trimmed = String(reason || '').trim();
+    const updated = payouts.map((p) => {
       if (p.id === id) {
         return {
           ...p,
           status: 'Rejected',
-          comments: reason,
+          comments: trimmed || 'Maker verification query',
         };
       }
       return p;
     });
+    return writeStore(updated);
+  },
+  updateComment: (payouts, id, comment) => {
+    const trimmed = String(comment || '').trim();
+    const updated = payouts.map((p) =>
+      p.id === id ? { ...p, comments: trimmed || '—' } : p
+    );
+    return writeStore(updated);
   },
 };
 

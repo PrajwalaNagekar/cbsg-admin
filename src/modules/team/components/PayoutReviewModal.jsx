@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { X, CheckCircle2, ShieldCheck, Banknote, ArrowRight, Building, CreditCard } from 'lucide-react';
 
 export function PayoutReviewModal({ payout, isOpen, onClose, onApprove, onReject }) {
+  const [comment, setComment] = useState(() =>
+    payout?.comments && payout.comments !== '—' ? payout.comments : ''
+  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -13,7 +16,7 @@ export function PayoutReviewModal({ payout, isOpen, onClose, onApprove, onReject
       setIsProcessing(false);
       setSuccess(true);
       setTimeout(() => {
-        onApprove(payout.id);
+        onApprove(payout.id, comment);
         onClose();
         setSuccess(false);
       }, 900);
@@ -21,7 +24,7 @@ export function PayoutReviewModal({ payout, isOpen, onClose, onApprove, onReject
   };
 
   const handleReject = () => {
-    onReject(payout.id);
+    onReject(payout.id, comment);
     onClose();
   };
 
@@ -121,6 +124,20 @@ export function PayoutReviewModal({ payout, isOpen, onClose, onApprove, onReject
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Instant IMPS transfer channel active (24/7)</span>
                 </div>
+              </div>
+
+              {/* Editable Admin Comment */}
+              <div>
+                <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                  Admin Comment
+                </label>
+                <textarea
+                  rows={2}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Optional approval note or rejection reason..."
+                  className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] placeholder-[#a2958b] focus:outline-none focus:border-[#c88a29] resize-none"
+                />
               </div>
 
               {/* Action buttons */}

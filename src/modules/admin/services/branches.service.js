@@ -6,18 +6,39 @@ export const branchesService = {
     return data?.data || [];
   },
 
+  async getBranchById(id) {
+    const { data } = await api.get(`/admin/branches/${id}`);
+    return data?.data;
+  },
+
   async createBranch(payload) {
-    const { data } = await api.post('/admin/branches', payload);
+    const config =
+      payload instanceof FormData
+        ? { headers: { 'Content-Type': 'multipart/form-data' } }
+        : undefined;
+    const { data } = await api.post('/admin/branches', payload, config);
     return data?.data;
   },
 
   async updateBranch(id, payload) {
-    const { data } = await api.patch(`/admin/branches/${id}`, payload);
+    const config =
+      payload instanceof FormData
+        ? { headers: { 'Content-Type': 'multipart/form-data' } }
+        : undefined;
+    const { data } = await api.patch(`/admin/branches/${id}`, payload, config);
     return data?.data;
   },
 
-  async deleteBranch(id) {
-    await api.delete(`/admin/branches/${id}`);
+  async transferBranchStaff(id, targetBranchId) {
+    const { data } = await api.post(`/admin/branches/${id}/transfer`, {
+      targetBranchId,
+    });
+    return data?.data;
+  },
+
+  async deleteBranch(id, targetBranchId = null) {
+    const config = targetBranchId ? { data: { targetBranchId } } : undefined;
+    await api.delete(`/admin/branches/${id}`, config);
   },
 };
 

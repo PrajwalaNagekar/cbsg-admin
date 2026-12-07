@@ -24,6 +24,8 @@ export function TransactionDetailModal({ tx, isOpen, onClose }) {
                   className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                     tx.status === 'Success'
                       ? 'bg-[#e7f7ed] text-[#0d7a3e] border border-[#c3eed4]'
+                      : tx.status === 'Failed'
+                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
                       : 'bg-[#fef4e6] text-[#b86200] border border-[#fde4c4]'
                   }`}
                 >
@@ -69,7 +71,8 @@ export function TransactionDetailModal({ tx, isOpen, onClose }) {
                 <User className="w-3.5 h-3.5" /> Customer
               </span>
               <span className="font-semibold text-[#2c1b15]">
-                {tx.customerFull || tx.customer} ({tx.account})
+                {tx.customerFull || tx.customer}
+                {tx.account ? ` (${tx.account})` : ''}
               </span>
             </div>
 

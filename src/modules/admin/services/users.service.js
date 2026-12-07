@@ -1,66 +1,130 @@
-// Service for Staff Users, Roles, and Permissions
+import { api } from '../../../services/api';
 
-export const INITIAL_STAFF_USERS = [
+export const ADMIN_PAGE_GROUPS = [
   {
-    id: 'user-01',
-    name: 'Sanjay Kulkarni',
-    email: 'sanjay.kulkarni@cbsgfinancial.in',
-    role: 'Sub-admin',
-    status: 'Active',
-    pageAccess: '16 Read · 14 Write',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
-    modules: ['Dashboard', 'Customers', 'Savings', 'Collections', 'Team & Incentives', 'Reports', 'Administration'],
+    group: 'Dashboard',
+    pages: [
+      { id: 'overview', label: 'Overview', path: '/dashboard', description: 'KPI cards, trends, and live portfolio metrics' },
+      { id: 'notifications', label: 'Notifications', path: '/notifications', description: 'System alerts and event notifications' },
+    ],
   },
   {
-    id: 'user-02',
-    name: 'Anil Mehta',
-    email: 'anil.mehta@cbsgfinancial.in',
-    role: 'Branch Manager',
-    status: 'Active',
-    pageAccess: '11 Read · 10 Write',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
-    modules: ['Dashboard', 'Customers', 'Savings', 'Collections', 'Team'],
+    group: 'Customers',
+    pages: [
+      { id: 'customers', label: 'Customer records', path: '/customers', description: 'View customer profiles, balances, and KYC status' },
+      { id: 'kyc-queue', label: 'KYC queue', path: '/kyc-queue', description: 'Review, approve, or reject customer KYC submissions' },
+    ],
   },
   {
-    id: 'user-03',
-    name: 'Pallavi Rao',
-    email: 'pallavi.rao@cbsgfinancial.in',
-    role: 'Verifier',
-    status: 'Active',
-    pageAccess: '4 Read · 3 Write',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80',
-    modules: ['KYC Queue', 'Customer Records'],
+    group: 'Savings',
+    pages: [
+      { id: 'scheme-master', label: 'Scheme master', path: '/scheme-master', description: 'Configure deposit plans, tenure, and interest rates' },
+      { id: 'deposit-accounts', label: 'Deposit accounts', path: '/deposit-accounts', description: 'Track customer deposit accounts and maturity schedules' },
+    ],
   },
   {
-    id: 'user-04',
-    name: 'Harish Kale',
-    email: 'harish.kale@cbsgfinancial.in',
-    role: 'Approver',
-    status: 'Active',
-    pageAccess: '4 Read · 2 Write',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80',
-    modules: ['Payout Management', 'KYC Queue'],
+    group: 'Collections',
+    pages: [
+      { id: 'daybook', label: 'Daybook', path: '/daybook', description: 'Daily collection entries and reconciliation ledger' },
+    ],
   },
   {
-    id: 'user-05',
-    name: 'Nisha Agarwal',
-    email: 'nisha.agarwal@cbsgfinancial.in',
-    role: 'Finance',
-    status: 'Active',
-    pageAccess: '9 Read · 7 Write',
-    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=120&q=80',
-    modules: ['Incentive Ledger', 'Payouts', 'Reports', 'Daybook'],
+    group: 'Team & Incentives',
+    pages: [
+      { id: 'team-structure', label: 'Team structure', path: '/team-structure', description: 'Manage team leads, executive managers, and hierarchy' },
+      { id: 'targets', label: 'Add target', path: '/targets', description: 'Create and assign target levels for field staff' },
+      { id: 'incentive-ledger', label: 'Incentive ledger', path: '/incentive-ledger', description: 'Track accrued, payable, and paid team incentives' },
+      { id: 'payout-management', label: 'Payout management', path: '/payout-management', description: 'Approve or reject payout settlement requests' },
+    ],
+  },
+  {
+    group: 'Reports',
+    pages: [
+      { id: 'reports', label: 'Reports & analytics', path: '/reports', description: 'Generate and export NBFC compliance reports' },
+      { id: 'transaction-logs', label: 'Transaction logs', path: '/transaction-logs', description: 'Audit deposit, settlement, and withdrawal history' },
+    ],
+  },
+  {
+    group: 'Administration',
+    pages: [
+      { id: 'branches', label: 'Branches', path: '/branches', description: 'Create, edit, transfer staff, and manage branches' },
+      { id: 'users-roles', label: 'Users & roles', path: '/users-roles', description: 'Manage staff credentials, roles, and page access' },
+      { id: 'audit-log', label: 'Audit log', path: '/audit-log', description: 'Inspect immutable system change records' },
+      { id: 'settings', label: 'Settings', path: '/settings', description: 'Company profile, security, and incentive rate rules' },
+    ],
   },
 ];
 
-export const usersService = {
-  getUsers: () => JSON.parse(JSON.stringify(INITIAL_STAFF_USERS)),
-  addUser: (users, newUser) => [...users, newUser],
-  updateUser: (users, id, updates) =>
-    users.map((u) => (u.id === id ? { ...u, ...updates } : u)),
-  toggleStatus: (users, id) =>
-    users.map((u) =>
-      u.id === id ? { ...u, status: u.status === 'Active' ? 'Disabled' : 'Active' } : u
-    ),
+export const ALL_ADMIN_PAGES = ADMIN_PAGE_GROUPS.flatMap((g) =>
+  g.pages.map((p) => ({ ...p, group: g.group }))
+);
+
+export const buildPermissionsFromLists = (viewIds = [], editIds = []) => {
+  const viewSet = new Set([...viewIds, ...editIds]);
+  const editSet = new Set(editIds);
+  const map = {};
+
+  for (const page of ALL_ADMIN_PAGES) {
+    map[page.id] = {
+      view: viewSet.has(page.id),
+      edit: editSet.has(page.id),
+    };
+  }
+  return map;
 };
 
+export const normalizePermissions = (permissions = {}) => {
+  const map = {};
+  for (const page of ALL_ADMIN_PAGES) {
+    const entry = permissions?.[page.id];
+    const edit = Boolean(entry?.edit);
+    const view = Boolean(entry?.view) || edit;
+    map[page.id] = { view, edit };
+  }
+  return map;
+};
+
+export const summarizePermissions = (permissions = {}) => {
+  const normalized = normalizePermissions(permissions);
+  let readCount = 0;
+  let writeCount = 0;
+
+  for (const page of ALL_ADMIN_PAGES) {
+    if (normalized[page.id].view) readCount += 1;
+    if (normalized[page.id].edit) writeCount += 1;
+  }
+
+  return {
+    readCount,
+    writeCount,
+    summary: `${readCount} Read · ${writeCount} Write`,
+  };
+};
+
+export const usersService = {
+  async getUsers(params = {}) {
+    const { data } = await api.get('/admin/users', { params });
+    return Array.isArray(data?.data) ? data.data : [];
+  },
+
+  async createUser(payload) {
+    const { data } = await api.post('/admin/users', payload);
+    return data?.data;
+  },
+
+  async updateUser(id, payload) {
+    const { data } = await api.patch(`/admin/users/${id}`, payload);
+    return data?.data;
+  },
+
+  async toggleStatus(id) {
+    const { data } = await api.patch(`/admin/users/${id}/status`);
+    return data?.data;
+  },
+
+  async deleteUser(id) {
+    await api.delete(`/admin/users/${id}`);
+  },
+};
+
+export default usersService;

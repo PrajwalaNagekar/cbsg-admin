@@ -1,5 +1,16 @@
 import { api } from '../../../services/api';
 
+export const KYC_UPDATED_EVENT = 'cbsg:kyc-updated';
+
+const emitKycUpdated = (pendingCount) => {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent(KYC_UPDATED_EVENT, {
+      detail: { pendingCount },
+    })
+  );
+};
+
 /**
  * KYC Approval Queue Service & Dataset
  * Matches official CBSG Finance Limited KYC Queue Console
@@ -255,7 +266,11 @@ export const kycService = {
 
   async getKycList(params = {}) {
     const { data } = await api.get('/admin/kyc', { params });
-    return data?.data;
+    const result = data?.data;
+    if (typeof result?.meta?.pending === 'number') {
+      emitKycUpdated(result.meta.pending);
+    }
+    return result;
   },
 
   async getKycByCustomer(customerId) {
@@ -263,15 +278,22 @@ export const kycService = {
     return data?.data;
   },
 
-  async approveSection(customerId, section) {
+  async approveSection(customerId, section, payload = {}) {
     const { data } = await api.patch(
-      `/admin/kyc/${customerId}/sections/${section}/approve`
+      `/admin/kyc/${customerId}/sections/${section}/approve`,
+      payload
     );
+    emitKycUpdated();
     return data?.data;
   },
 
-  async approveAllKyc(customerId) {
-    const { data } = await api.post(`/admin/kyc/${customerId}/approve-all`);
+  async approveAllKyc(customerId, message = '') {
+    const payload = message?.trim() ? { message: message.trim() } : {};
+    const { data } = await api.post(
+      `/admin/kyc/${customerId}/approve-all`,
+      payload
+    );
+    emitKycUpdated();
     return data?.data;
   },
 
@@ -280,6 +302,7 @@ export const kycService = {
       `/admin/kyc/${customerId}/sections/${section}/reject`,
       payload
     );
+    emitKycUpdated();
     return data?.data;
   },
 
@@ -287,6 +310,7 @@ export const kycService = {
     const { data } = await api.post(`/admin/kyc/${customerId}/reject`, {
       reason,
     });
+    emitKycUpdated();
     return data?.data;
   },
 };

@@ -47,4 +47,23 @@ export function Loader({ size = 'md', color = 'current', className = '' }) {
   );
 }
 
+/**
+ * Centered single loader block used inside tables and data views while loading.
+ */
+export function LoadingState({
+  label = 'Loading...',
+  size = 'md',
+  color = 'amber',
+  className = '',
+}) {
+  return (
+    <div className={cn('flex flex-col items-center justify-center gap-2', className)}>
+      <Loader size={size} color={color} />
+      {label ? (
+        <span className="text-xs font-medium text-[#8a6d3b]">{label}</span>
+      ) : null}
+    </div>
+  );
+}
+
 export default Loader;

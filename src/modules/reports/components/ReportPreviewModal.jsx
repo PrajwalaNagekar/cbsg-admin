@@ -1,11 +1,26 @@
 import React from 'react';
 import { X, Download, FileSpreadsheet, FileText, CheckCircle2 } from 'lucide-react';
+import useAuth from '../../auth/hooks/useAuth';
+import { reportsService } from '../services/reports.service';
+import { notify } from '../../../utils/notify';
 
 export function ReportPreviewModal({ report, isOpen, onClose }) {
+  const { user } = useAuth();
+
   if (!isOpen || !report) return null;
 
+  const rows = Array.isArray(report.tableData) ? report.tableData : [];
+  const columns = rows.length ? Object.keys(rows[0]) : [];
+
   const handleDownload = (format) => {
-    alert(`Generating ${format} export for "${report.title}"... Download started.`);
+    try {
+      reportsService.exportSingleReport(report, format);
+      if (format !== 'PDF') {
+        notify.success(`Downloaded "${report.title}" (${format}).`);
+      }
+    } catch (err) {
+      notify.error(err.message || 'Failed to export report.');
+    }
   };
 
   return (
@@ -21,7 +36,7 @@ export function ReportPreviewModal({ report, isOpen, onClose }) {
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-[#2c1b15]">{report.title}</h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#e7f7ed] text-[#0d7a3e]">
-                  Audited & Ready
+                  Live Data
                 </span>
               </div>
               <p className="text-[11px] text-[#8f8278]">{report.subtitle}</p>
@@ -42,15 +57,17 @@ export function ReportPreviewModal({ report, isOpen, onClose }) {
           <div className="p-3.5 bg-[#faf7f2] border border-[#eee7dc] rounded-2xl flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#73655a]">
             <div>
               <span className="text-[#8f8278] block text-[10px]">ORGANIZATION</span>
-              <span className="font-bold text-[#2c1b15]">CBSG Finance Limited (RBI Reg. NBFC)</span>
+              <span className="font-bold text-[#2c1b15]">CBSG Finance Limited</span>
             </div>
             <div>
               <span className="text-[#8f8278] block text-[10px]">REPORTING PERIOD</span>
-              <span className="font-bold text-[#2c1b15]">November 2026 (Live Audit)</span>
+              <span className="font-bold text-[#2c1b15]">
+                {report.periodLabel || 'Live Audit'}
+              </span>
             </div>
             <div>
-              <span className="text-[#8f8278] block text-[10px]">VERIFIED BY</span>
-              <span className="font-bold text-[#2c1b15]">Sanjay Kulkarni (Super Admin)</span>
+              <span className="text-[#8f8278] block text-[10px]">VIEWED BY</span>
+              <span className="font-bold text-[#2c1b15]">{user?.name || 'Admin'}</span>
             </div>
           </div>
 
@@ -59,36 +76,45 @@ export function ReportPreviewModal({ report, isOpen, onClose }) {
             <h4 className="text-[11px] font-bold text-[#2c1b15] mb-2 uppercase tracking-wide">
               Statement Summary
             </h4>
-            <div className="border border-[#e8e2d5] rounded-xl overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-[#fbf9f5] border-b border-[#e8e2d5] text-[10.5px] uppercase font-bold text-[#8f8278]">
-                    {Object.keys(report.tableData[0] || {}).map((col) => (
-                      <th key={col} className="py-2.5 px-3 capitalize">
-                        {col.replace(/([A-Z])/g, ' $1')}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#f2ede4]">
-                  {report.tableData.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-[#faf7f2]">
-                      {Object.values(row).map((val, cellIdx) => (
-                        <td key={cellIdx} className="py-2.5 px-3 font-medium text-[#2c1b15]">
-                          {val}
-                        </td>
+            <div className="border border-[#e8e2d5] rounded-xl overflow-x-auto">
+              {rows.length === 0 ? (
+                <p className="py-8 text-center text-xs text-[#8f8278]">
+                  No records available for this report yet.
+                </p>
+              ) : (
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-[#fbf9f5] border-b border-[#e8e2d5] text-[10.5px] uppercase font-bold text-[#8f8278]">
+                      {columns.map((col) => (
+                        <th key={col} className="py-2.5 px-3 capitalize whitespace-nowrap">
+                          {col.replace(/([A-Z])/g, ' $1')}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#f2ede4]">
+                    {rows.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-[#faf7f2]">
+                        {columns.map((col, cellIdx) => (
+                          <td
+                            key={cellIdx}
+                            className="py-2.5 px-3 font-medium text-[#2c1b15] whitespace-nowrap"
+                          >
+                            {row[col]}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
 
           {/* Compliance note */}
           <div className="flex items-center gap-2 text-[10.5px] text-[#0d7a3e] bg-[#e7f7ed]/70 border border-[#c5ecd4] p-2.5 rounded-xl">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Digital signature hash verified with CBSG Maker-Checker Audit Ledger.</span>
+            <span>Aggregated live from CBSG database collections.</span>
           </div>
 
           {/* Action buttons */}

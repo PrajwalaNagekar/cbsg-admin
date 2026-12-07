@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, X, Eye, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, X, Eye, Trash2, ChevronLeft, ChevronRight, Power } from 'lucide-react';
 import { notify } from '../../../utils/notify';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import CustomSelect from '../../../components/common/CustomSelect';
 import DataTable from '../../../components/common/DataTable';
 import { customerService } from '../services/customer.service';
 import { ROUTES } from '../../../utils/constants';
@@ -27,6 +28,12 @@ const kycClass = (kyc) => {
 
 const PAGE_SIZE = 10;
 
+const STATUS_OPTIONS = [
+  { value: 'All', label: 'All status' },
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+];
+
 export function CustomerRecordsPage() {
   const [customers, setCustomers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
@@ -36,6 +43,8 @@ export function CustomerRecordsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedBranch, setSelectedBranch] = useState('All branches');
+  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [togglingId, setTogglingId] = useState(null);
   const [page, setPage] = useState(1);
   const navigate = useNavigate();
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -49,6 +58,7 @@ export function CustomerRecordsPage() {
         limit: PAGE_SIZE,
         search: debouncedSearch || undefined,
         branch: selectedBranch !== 'All branches' ? selectedBranch : undefined,
+        status: selectedStatus !== 'All' ? selectedStatus : undefined,
       });
       setCustomers(data.customers || []);
       setPagination(
@@ -60,7 +70,7 @@ export function CustomerRecordsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch, selectedBranch]);
+  }, [page, debouncedSearch, selectedBranch, selectedStatus]);
 
   useEffect(() => {
     fetchCustomers();
@@ -75,7 +85,7 @@ export function CustomerRecordsPage() {
   // Any filter change returns to page 1
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, selectedBranch]);
+  }, [debouncedSearch, selectedBranch, selectedStatus]);
 
   const branches = useMemo(() => {
     return [...new Set(customers.map((customer) => customer.branch).filter(Boolean))];
@@ -143,11 +153,57 @@ export function CustomerRecordsPage() {
     {
       key: 'kyc',
       header: 'KYC',
-      render: (customer) => (
-        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${kycClass(customer.kyc)}`}>
-          {customer.kyc || 'pending'}
-        </span>
-      ),
+      render: (customer) => {
+        const badgeClass = `inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${kycClass(customer.kyc)}`;
+        if (!customer.hasKyc) {
+          return (
+            <span className={badgeClass} title="KYC not available yet">
+              {customer.kyc || 'pending'}
+            </span>
+          );
+        }
+
+        return (
+          <button
+            type="button"
+            onClick={() =>
+              navigate(`${ROUTES.KYC_REVIEW}/${customer.id}`, {
+                state: {
+                  record: {
+                    customerId: customer.id,
+                    name: customer.name,
+                    phone: customer.phone,
+                    email: customer.email,
+                    kycStatus: customer.kyc,
+                  },
+                },
+              })
+            }
+            className={`${badgeClass} cursor-pointer hover:ring-2 hover:ring-obsidian/20 transition`}
+            title="Open KYC review"
+          >
+            {customer.kyc || 'pending'}
+          </button>
+        );
+      },
+    },
+    {
+      key: 'isActive',
+      header: 'Status',
+      render: (customer) => {
+        const active = customer.isActive !== false;
+        return (
+          <span
+            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+              active
+                ? 'bg-[#e7f7ed] text-[#0f7642]'
+                : 'bg-stone-100 text-stone-600'
+            }`}
+          >
+            {active ? 'Active' : 'Inactive'}
+          </span>
+        );
+      },
     },
     {
       key: 'joiningDate',
@@ -162,28 +218,74 @@ export function CustomerRecordsPage() {
       align: 'right',
       headerClassName: 'pr-5',
       cellClassName: 'pr-5 whitespace-nowrap',
-      render: (customer) => (
-        <>
-          <button
-            type="button"
-            title="View"
-            onClick={() => navigate(`${ROUTES.CUSTOMER_360}/${customer.id}`)}
-            className="p-1.5 text-stone-400 hover:text-[#2c1b15] hover:bg-[#f6f2e9] rounded-lg transition-colors"
-          >
-            <Eye className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Delete"
-            onClick={() => setPendingDelete(customer)}
-            className="p-1.5 text-stone-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </>
-      ),
+      render: (customer) => {
+        const active = customer.isActive !== false;
+        const isToggling = togglingId === customer.id;
+        return (
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              title="View"
+              onClick={() => navigate(`${ROUTES.CUSTOMER_360}/${customer.id}`)}
+              className="p-1.5 text-stone-400 hover:text-[#2c1b15] hover:bg-[#f6f2e9] rounded-lg transition-colors cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={isToggling}
+              title={active ? 'Deactivate customer' : 'Activate customer'}
+              aria-label={active ? `Deactivate ${customer.name}` : `Activate ${customer.name}`}
+              onClick={() => handleToggleStatus(customer)}
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50 ${
+                active
+                  ? 'text-[#0f7642] hover:bg-[#e7f7ed]'
+                  : 'text-stone-400 hover:text-[#0f7642] hover:bg-[#e7f7ed]'
+              }`}
+            >
+              <Power className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              title="Delete"
+              onClick={() => setPendingDelete(customer)}
+              className="p-1.5 text-stone-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        );
+      },
     },
   ];
+
+  const handleToggleStatus = async (customer) => {
+    const nextActive = customer.isActive === false;
+    try {
+      setTogglingId(customer.id);
+      const updated = await customerService.setCustomerStatus(customer.id, nextActive);
+      if (selectedStatus !== 'All') {
+        await fetchCustomers();
+      } else {
+        setCustomers((current) =>
+          current.map((item) =>
+            item.id === customer.id
+              ? { ...item, ...(updated || {}), isActive: nextActive }
+              : item
+          )
+        );
+      }
+      notify.success(
+        nextActive
+          ? `${customer.name} marked as Active.`
+          : `${customer.name} marked as Inactive.`
+      );
+    } catch (err) {
+      notify.error(err.message || 'Failed to update customer status.');
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   const handleDelete = async () => {
     if (!pendingDelete) return;
@@ -227,18 +329,22 @@ export function CustomerRecordsPage() {
                 </button>
               )}
             </div>
-            <select
+            <CustomSelect
+              variant="header"
               value={selectedBranch}
-              onChange={(event) => setSelectedBranch(event.target.value)}
-              className="bg-white/10 text-xs font-medium text-white border border-white/20 rounded-full px-4 py-2 outline-none backdrop-blur-sm cursor-pointer [&>option]:text-[#2c1b15]"
-            >
-              <option value="All branches">All branches</option>
-              {branches.map((branch) => (
-                <option key={branch} value={branch}>
-                  {branch}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedBranch}
+              ariaLabel="Filter by branch"
+              options={['All branches', ...branches]}
+              className="min-w-[148px]"
+            />
+            <CustomSelect
+              variant="header"
+              value={selectedStatus}
+              onChange={setSelectedStatus}
+              ariaLabel="Filter by status"
+              options={STATUS_OPTIONS}
+              className="min-w-[128px]"
+            />
           </>
         }
         className="mb-5"
@@ -253,49 +359,13 @@ export function CustomerRecordsPage() {
         </div>
       )}
 
-      {loading ? (
-        <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#f3efe6] bg-[#faf7f0] text-[10.5px] uppercase tracking-wider text-[#968a80]">
-                  {columns.map((col) => (
-                    <th key={col.key} className={`py-3.5 px-3 font-semibold ${col.headerClassName || ''} ${col.align === 'right' ? 'text-right' : ''}`}>
-                      {col.header}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f5f1e8]">
-                {Array.from({ length: 6 }).map((_, row) => (
-                  <tr key={row} className="animate-pulse">
-                    <td className="py-3.5 pl-5 pr-3">
-                      <div className="flex items-center gap-3">
-                        <div className="sk-skeleton h-8 w-8 rounded-full shrink-0" />
-                        <div className="space-y-1.5">
-                          <div className="sk-skeleton h-3 w-32 rounded-md" />
-                          <div className="sk-skeleton h-2.5 w-24 rounded-md" />
-                        </div>
-                      </div>
-                    </td>
-                    {columns.slice(1).map((col) => (
-                      <td key={col.key} className="py-3.5 px-3">
-                        <div className={`sk-skeleton rounded-md ${col.key === 'kyc' ? 'h-5 w-16 rounded-full' : col.key === 'actions' ? 'h-6 w-14 ml-auto rounded-lg' : 'h-3 w-20'}`} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <DataTable
-          columns={columns}
-          data={customers}
-          emptyMessage="No customers found."
-        />
-      )}
+      <DataTable
+        columns={columns}
+        data={customers}
+        loading={loading}
+        loadingMessage="Loading customers..."
+        emptyMessage="No customers found."
+      />
 
       {/* Pagination */}
       {!loading && pagination.total > 0 && (

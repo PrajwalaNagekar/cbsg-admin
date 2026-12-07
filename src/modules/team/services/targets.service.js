@@ -1,9 +1,9 @@
 import { api } from '../../../services/api';
 
 export const targetsService = {
-  async getTargets() {
-    const { data } = await api.get('/admin/targets');
-    return data?.data || [];
+  async getTargets(params = {}) {
+    const { data } = await api.get('/admin/targets', { params });
+    return data?.data || { targets: [], pagination: {}, meta: { total: 0 } };
   },
 
   async createTarget(payload) {

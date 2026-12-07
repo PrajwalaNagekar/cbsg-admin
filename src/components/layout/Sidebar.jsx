@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutGrid,
   Users,
@@ -16,10 +16,14 @@ import {
   UserCog,
   Clock,
   Settings as SettingsIcon,
+  Bell,
+  Target,
   X,
 } from 'lucide-react';
 import Logo from '../common/Logo';
+import useAuth from '../../modules/auth/hooks/useAuth';
 import { ROUTES } from '../../utils/constants';
+import { hasPagePermission, PATH_TO_PAGE_ID } from '../../utils/permissions';
 import { SidebarGroup } from './SidebarGroup';
 import { useSidebarBadges } from './useSidebarBadges';
 
@@ -29,6 +33,7 @@ const MENU_GROUPS = [
     group: 'Dashboard',
     items: [
       { name: 'Overview', icon: LayoutGrid, path: ROUTES.DASHBOARD, end: true },
+      { name: 'Notifications', icon: Bell, path: ROUTES.NOTIFICATIONS },
     ],
   },
   {
@@ -55,7 +60,7 @@ const MENU_GROUPS = [
     group: 'Team & Incentives',
     items: [
       { name: 'Team structure', icon: Network, path: ROUTES.TEAM_STRUCTURE },
-      { name: 'Targets', icon: Target, path: ROUTES.TARGETS },
+      { name: 'Add target', icon: Target, path: ROUTES.TARGETS },
       { name: 'Incentive ledger', icon: Receipt, path: ROUTES.INCENTIVE_LEDGER },
       { name: 'Payout management', icon: Banknote, path: ROUTES.PAYOUT_MANAGEMENT },
     ],
@@ -78,7 +83,10 @@ const MENU_GROUPS = [
   },
 ];
 
+let savedSidebarScrollTop = 0;
+
 export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
+  const { user } = useAuth();
   const badges = useSidebarBadges();
   const [scrollFades, setScrollFades] = useState({ top: false, bottom: false });
 
@@ -87,18 +95,22 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
   const closeBtnRef = useRef(null);
   const lastActiveEl = useRef(null);
 
-  // Merge badge data into items once
+  // Filter sidebar items by user page permissions and merge badges
   const groups = useMemo(
     () =>
       MENU_GROUPS.map((g, index) => ({
         ...g,
         index,
-        items: g.items.map((item) => ({
-          ...item,
-          badge: badges[item.path] || null,
-        })),
-      })),
-    [badges]
+        items: g.items
+          .filter((item) =>
+            hasPagePermission(user, PATH_TO_PAGE_ID[item.path], 'view')
+          )
+          .map((item) => ({
+            ...item,
+            badge: badges[item.path] || null,
+          })),
+      })).filter((g) => g.items.length > 0),
+    [badges, user]
   );
 
   // Scroll fade indicators
@@ -111,6 +123,21 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
       prev.top === top && prev.bottom === bottom ? prev : { top, bottom }
     );
   }, []);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    if (savedSidebarScrollTop > 0) {
+      el.scrollTop = savedSidebarScrollTop;
+    } else {
+      const activeItem = el.querySelector('[aria-current="page"]');
+      activeItem?.scrollIntoView({ block: 'nearest' });
+      savedSidebarScrollTop = el.scrollTop;
+    }
+
+    updateScrollFades();
+  }, [updateScrollFades]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(updateScrollFades);
@@ -143,6 +170,20 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
       lastActiveEl.current?.focus?.();
     };
   }, [mobileOpen, setMobileOpen]);
+
+  const handleScroll = useCallback(() => {
+    if (scrollRef.current) {
+      savedSidebarScrollTop = scrollRef.current.scrollTop;
+    }
+    updateScrollFades();
+  }, [updateScrollFades]);
+
+  const handleNavigate = useCallback(() => {
+    if (scrollRef.current) {
+      savedSidebarScrollTop = scrollRef.current.scrollTop;
+    }
+    setMobileOpen(false);
+  }, [setMobileOpen]);
 
   const closeMobile = () => setMobileOpen(false);
 
@@ -192,17 +233,23 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed = false }) {
         >
           <div
             ref={scrollRef}
-            onScroll={updateScrollFades}
+            onScroll={handleScroll}
             className="sidebar-scroll flex-1 overflow-y-auto px-3 py-4 space-y-5 text-xs"
           >
-            {groups.map((group) => (
-              <SidebarGroup
-                key={group.group}
-                group={group}
-                collapsed={collapsed}
-                onNavigate={closeMobile}
-              />
-            ))}
+            {groups.length === 0 ? (
+              <div className="px-3 py-6 text-center text-[11px] text-ink-muted">
+                {collapsed ? '—' : 'No pages assigned to your account.'}
+              </div>
+            ) : (
+              groups.map((group) => (
+                <SidebarGroup
+                  key={group.group}
+                  group={group}
+                  collapsed={collapsed}
+                  onNavigate={handleNavigate}
+                />
+              ))
+            )}
           </div>
 
           {/* Top/bottom fade shadows when content overflows */}

@@ -96,15 +96,6 @@ export function TwoFactorForm() {
     inputRefs.current[nextIndex]?.focus();
   };
 
-  // Autofill demo code handler
-  const handleAutofill = () => {
-    const demoDigits = APP_CONFIG.DEMO_OTP.split('');
-    setOtp(demoDigits);
-    setError('');
-    // Focus last digit
-    inputRefs.current[5]?.focus();
-  };
-
   // Submit verification
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
@@ -126,7 +117,7 @@ export function TwoFactorForm() {
       // On success, navigate to dashboard
       navigate(ROUTES.DASHBOARD, { replace: true });
     } catch (err) {
-      const msg = err.message || `Invalid code. Please enter demo code ${APP_CONFIG.DEMO_OTP}.`;
+      const msg = err.message || 'Invalid verification code. Please try again.';
       setError(msg);
       notify.error(msg);
     } finally {
@@ -154,14 +145,14 @@ export function TwoFactorForm() {
           Two-factor verification
         </h2>
         <p className="mt-1.5 text-sm text-stone-500 leading-relaxed">
-          Enter the 6-digit code from your authenticator (demo {APP_CONFIG.DEMO_OTP}).
+          Enter the 6-digit verification code sent to your registered email.
         </p>
       </div>
 
       {/* Authenticator Form */}
       <form onSubmit={handleSubmit} noValidate>
         {/* 6-Digit OTP Inputs */}
-        <div className="mb-3">
+        <div className="mb-6">
           <div className="flex items-center justify-between gap-2 sm:gap-3" onPaste={handlePaste}>
             {otp.map((digit, index) => (
               <input
@@ -200,17 +191,6 @@ export function TwoFactorForm() {
               <span>{error}</span>
             </p>
           )}
-        </div>
-
-        {/* Autofill demo code button (Link style matching Image 2) */}
-        <div className="mb-6">
-          <button
-            type="button"
-            onClick={handleAutofill}
-            className="text-xs font-medium text-stone-600 hover:text-stone-900 underline transition-colors cursor-pointer select-none"
-          >
-            Autofill demo code
-          </button>
         </div>
 
         {/* Verify & sign in button */}

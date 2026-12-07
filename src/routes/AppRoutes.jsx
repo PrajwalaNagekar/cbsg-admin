@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import SignInPage from '../modules/auth/pages/SignInPage';
 import TwoFactorPage from '../modules/auth/pages/TwoFactorPage';
 import DashboardPage from '../modules/dashboard/pages/DashboardPage';
+import CollectionTrendsPage from '../modules/dashboard/pages/CollectionTrendsPage';
 import CustomerRecordsPage from '../modules/customers/pages/CustomerRecordsPage';
 import Customer360Page from '../modules/customers/pages/Customer360Page';
 import KycQueuePage from '../modules/customers/pages/KycQueuePage';
@@ -21,12 +22,20 @@ import UsersRolesPage from '../modules/admin/pages/UsersRolesPage';
 import AuditLogPage from '../modules/admin/pages/AuditLogPage';
 import ProfilePage from '../modules/dashboard/pages/ProfilePage';
 import SettingsPage from '../modules/dashboard/pages/SettingsPage';
+import NotificationsPage from '../modules/notifications/pages/NotificationsPage';
+import DevPage from '../modules/dev/pages/DevPage';
+import PrivacyPolicyPage from '../modules/legal/pages/PrivacyPolicyPage';
+import TermsConditionsPage from '../modules/legal/pages/TermsConditionsPage';
+import DeleteAccountPage from '../modules/legal/pages/DeleteAccountPage';
 import ProtectedRoute from '../components/common/ProtectedRoute';
+import NotFoundPage from '../components/common/NotFoundPage';
 import useAuth from '../modules/auth/hooks/useAuth';
 import { ROUTES } from '../utils/constants';
+import { getFirstAllowedRoute } from '../utils/permissions';
 
 export function AppRoutes() {
-  const { isAuthenticated, step1Complete } = useAuth();
+  const { user, isAuthenticated, step1Complete } = useAuth();
+  const defaultRoute = getFirstAllowedRoute(user) || ROUTES.DASHBOARD;
 
   return (
     <Routes>
@@ -35,7 +44,7 @@ export function AppRoutes() {
         path="/"
         element={
           isAuthenticated ? (
-            <Navigate to={ROUTES.DASHBOARD} replace />
+            <Navigate to={defaultRoute} replace />
           ) : step1Complete ? (
             <Navigate to={ROUTES.TWO_FACTOR} replace />
           ) : (
@@ -50,12 +59,30 @@ export function AppRoutes() {
       {/* Authentication Step 2: Two-Factor Verification */}
       <Route path={ROUTES.TWO_FACTOR} element={<TwoFactorPage />} />
 
+      {/* Public Legal & Compliance Pages (No authentication required) */}
+      <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicyPage />} />
+      <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsConditionsPage />} />
+      <Route path={ROUTES.DELETE_ACCOUNT} element={<DeleteAccountPage />} />
+      <Route path="/privacy" element={<Navigate to={ROUTES.PRIVACY_POLICY} replace />} />
+      <Route path="/terms" element={<Navigate to={ROUTES.TERMS_AND_CONDITIONS} replace />} />
+      <Route path="/account-deletion" element={<Navigate to={ROUTES.DELETE_ACCOUNT} replace />} />
+
       {/* Protected Staff Dashboard */}
       <Route
         path={ROUTES.DASHBOARD}
         element={
           <ProtectedRoute>
             <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Protected Full-Page Collection Trends */}
+      <Route
+        path={ROUTES.COLLECTION_TRENDS}
+        element={
+          <ProtectedRoute>
+            <CollectionTrendsPage />
           </ProtectedRoute>
         }
       />
@@ -111,6 +138,14 @@ export function AppRoutes() {
       {/* Protected KYC Review Page */}
       <Route
         path={ROUTES.KYC_REVIEW}
+        element={
+          <ProtectedRoute>
+            <KycReviewPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path={`${ROUTES.KYC_REVIEW}/:customerId`}
         element={
           <ProtectedRoute>
             <KycReviewPage />
@@ -257,6 +292,16 @@ export function AppRoutes() {
         }
       />
 
+      {/* Protected Notifications */}
+      <Route
+        path={ROUTES.NOTIFICATIONS}
+        element={
+          <ProtectedRoute>
+            <NotificationsPage />
+          </ProtectedRoute>
+        }
+      />
+
       {/* Protected Settings */}
       <Route
         path={ROUTES.SETTINGS}
@@ -267,8 +312,18 @@ export function AppRoutes() {
         }
       />
 
-      {/* Catch-all redirect */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Protected Developer Tools */}
+      <Route
+        path={ROUTES.DEV}
+        element={
+          <ProtectedRoute>
+            <DevPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* 404 Not Found */}
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

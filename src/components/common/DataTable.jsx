@@ -1,5 +1,7 @@
 import React from 'react';
 import { cn } from '../../utils/helpers';
+import { LoadingState } from './Loader';
+import { SmoothTableContainer } from './SmoothTableContainer';
 
 /**
  * Reusable data table.
@@ -18,6 +20,8 @@ import { cn } from '../../utils/helpers';
  * data: array of row objects
  * rowKey: field used as React key (default 'id')
  * emptyMessage: shown when data is empty
+ * loading: renders the shared centered table loader row when true
+ * loadingMessage: optional text shown under the loader
  * onRowClick: optional (row) => void
  */
 export function DataTable({
@@ -25,6 +29,8 @@ export function DataTable({
   data = [],
   rowKey = 'id',
   emptyMessage = 'No records found.',
+  loading = false,
+  loadingMessage = 'Loading records...',
   onRowClick,
   rowClassName,
   bare = false,
@@ -45,7 +51,7 @@ export function DataTable({
           : { backgroundColor: '#faf0da' }
       }
     >
-      <div className="overflow-x-auto bg-white/70">
+      <SmoothTableContainer scrollClassName="bg-white/70">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#ecd9b8] bg-[#f3e7cf]/70 text-[10.5px] uppercase tracking-wider text-[#8a6d3b]">
@@ -63,8 +69,20 @@ export function DataTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#f0e4c8]">
-            {data.length === 0 ? (
+          <tbody
+            key={loading ? 'loading' : data.length === 0 ? 'empty' : 'rows'}
+            className={cn(
+              'divide-y divide-[#f0e4c8]',
+              !loading && 'table-body-reveal',
+            )}
+          >
+            {loading ? (
+              <tr>
+                <td colSpan={columns.length} className="py-12">
+                  <LoadingState label={loadingMessage} />
+                </td>
+              </tr>
+            ) : data.length === 0 ? (
               <tr>
                 <td
                   colSpan={columns.length}
@@ -103,7 +121,7 @@ export function DataTable({
             )}
           </tbody>
         </table>
-      </div>
+      </SmoothTableContainer>
     </div>
   );
 }

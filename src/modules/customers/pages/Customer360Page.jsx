@@ -13,6 +13,8 @@ import {
 import { notify } from '../../../utils/notify';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import Loader from '../../../components/common/Loader';
+import CustomSelect from '../../../components/common/CustomSelect';
 import { customerService } from '../services/customer.service';
 import { ROUTES } from '../../../utils/constants';
 
@@ -595,19 +597,20 @@ export function Customer360Page() {
               RELATIONSHIP EXECUTIVE
             </span>
             {editing ? (
-              <select
+              <CustomSelect
+                variant="surface"
                 value={draft.agentId}
-                onChange={(event) => setField('agentId', event.target.value)}
-                className={fieldClass}
-              >
-                <option value="">Select executive</option>
-                {agents.map((agent) => (
-                  <option key={agent.id} value={agent.id}>
-                    {agent.name}
-                    {agent.employeeId ? ` · ${agent.employeeId}` : ''}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setField('agentId', val)}
+                ariaLabel="Relationship Executive"
+                options={[
+                  { value: '', label: 'Select executive' },
+                  ...agents.map((agent) => ({
+                    value: agent.id,
+                    label: `${agent.name}${agent.employeeId ? ` · ${agent.employeeId}` : ''}`,
+                  })),
+                ]}
+                className="w-full"
+              />
             ) : (
               <span className="font-semibold text-[#2c1b15] block">
                 {customer.relationshipExecutive}

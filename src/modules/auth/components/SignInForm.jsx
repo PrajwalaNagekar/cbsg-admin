@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, ShieldCheck } from 'lucide-react';
 import useAuth from '../hooks/useAuth';
 import { validateSignIn } from '../validation/auth.validation';
 import Button from '../../../components/common/Button';
@@ -13,8 +13,8 @@ export function SignInForm() {
   const { login } = useAuth();
 
   const [formData, setFormData] = useState({
-    email: APP_CONFIG.DEMO_EMAIL,
-    password: APP_CONFIG.DEMO_PASSWORD,
+    email: '',
+    password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
@@ -28,15 +28,6 @@ export function SignInForm() {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
     if (serverError) setServerError('');
-  };
-
-  const handleQuickFill = () => {
-    setFormData({
-      email: APP_CONFIG.DEMO_EMAIL,
-      password: APP_CONFIG.DEMO_PASSWORD,
-    });
-    setErrors({});
-    setServerError('');
   };
 
   const handleSubmit = async (e) => {
@@ -78,7 +69,6 @@ export function SignInForm() {
           Use your CBSG staff credentials.
         </p>
       </div>
-
 
       {serverError && (
         <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">

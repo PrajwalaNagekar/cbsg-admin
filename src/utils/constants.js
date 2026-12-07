@@ -2,9 +2,6 @@ export const APP_CONFIG = {
   APP_NAME: 'CBSG Finance Limited',
   APP_SUBTITLE: 'ADMIN CONSOLE',
   LAUNCHER_URL: 'https://www.cbsg.online/',
-  DEMO_EMAIL: 'prajwalanagekar@gmail.com',
-  DEMO_PASSWORD: 'ChangeThisPassword123!',
-  DEMO_OTP: '123456',
   DEMO_STAFF_NAME: 'Sanjay Kulkarni',
   DEMO_STAFF_ROLE: 'Super Admin',
   DEMO_STAFF_BRANCH: 'Pune Central Head Office',
@@ -24,6 +21,8 @@ export const ROUTES = {
   LOGIN: '/login',
   TWO_FACTOR: '/two-factor',
   DASHBOARD: '/dashboard',
+  COLLECTION_TRENDS: '/collection-trends',
+  NOTIFICATIONS: '/notifications',
   CUSTOMERS: '/customers',
   CUSTOMER_RECORDS: '/customer-records',
   CUSTOMER_360: '/customer-360',
@@ -44,6 +43,10 @@ export const ROUTES = {
   AUDIT_LOG: '/audit-log',
   PROFILE: '/profile',
   SETTINGS: '/settings',
+  DEV: '/dev',
+  PRIVACY_POLICY: '/privacy-policy',
+  TERMS_AND_CONDITIONS: '/terms-and-conditions',
+  DELETE_ACCOUNT: '/delete-account',
 };
 
 export const STATS_DATA = [
