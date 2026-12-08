@@ -215,6 +215,7 @@ export function KycQueuePage() {
         crumbs={['Home', 'Customers', 'KYC Queue']}
         title="KYC approval queue"
         subtitle={`${meta.total} customer records`}
+        onRefresh={() => fetchKycs()}
         actions={
           <>
             <div className="relative w-full sm:w-64">

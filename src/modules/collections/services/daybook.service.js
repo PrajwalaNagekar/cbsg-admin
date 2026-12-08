@@ -1,3 +1,5 @@
+import { api } from '../../../services/api';
+
 /**
  * Day Book & Customer Savings Passbook Service
  * Matches CBSG Finance Limited Collections Daybook
@@ -167,6 +169,20 @@ export const daybookService = {
 
   getPassbook() {
     return customerSavingsPassbook;
+  },
+
+  // ---- Real backend endpoint (/admin/daybook) ----
+
+  async getDaybook(params = {}, signal) {
+    const { data } = await api.get('/admin/daybook', { params, signal });
+    return (
+      data?.data || {
+        summary: null,
+        entries: [],
+        customers: [],
+        pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+      }
+    );
   },
 };
 

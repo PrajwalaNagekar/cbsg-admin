@@ -355,6 +355,7 @@ export function TargetsPage() {
         crumbs={['Home', 'Team & Incentives', 'Add Target']}
         title="Targets"
         subtitle={`${meta.total} target ${meta.total === 1 ? 'level' : 'levels'} configured across Manager & Team Lead`}
+        onRefresh={fetchTargets}
         actions={
           <>
             {/* Search */}

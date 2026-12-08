@@ -1,23 +1,32 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { Download, BookOpen, CheckCircle2 } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import {
+  Download,
+  BookOpen,
+  CheckCircle2,
+} from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import CustomSelect from '../../../components/common/CustomSelect';
-import TablePagination from '../../../components/common/TablePagination';
-import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 import {
   daybookSummary,
   customerSavingsPassbook,
 } from '../services/daybook.service';
 
 export function DaybookPage() {
-  const [summary] = useState(daybookSummary);
-  const [passbook] = useState(customerSavingsPassbook);
+  const [summary, setSummary] = useState(null);
+  const [entries, setEntries] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState('All customers');
   const [selectedMode, setSelectedMode] = useState('All modes');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   const [toastMessage, setToastMessage] = useState('');
 
@@ -37,15 +46,6 @@ export function DaybookPage() {
       return matchCust && matchMode;
     });
   }, [passbook, selectedCustomer, selectedMode]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [selectedCustomer, selectedMode]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredPassbook.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * pageSize;
-  const paginatedPassbook = filteredPassbook.slice(startIndex, startIndex + pageSize);
 
   const passbookColumns = [
     {
@@ -86,7 +86,11 @@ export function DaybookPage() {
       cellClassName: 'py-3 pr-5 pl-3 text-right whitespace-nowrap',
       align: 'right',
       render: (item) => (
-        <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#e7f7ed] text-[#0f7642]">
+        <span
+          className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+            STATUS_BADGE[item.status] || 'bg-stone-100 text-stone-600'
+          }`}
+        >
           {item.status}
         </span>
       ),
@@ -96,7 +100,7 @@ export function DaybookPage() {
   // Export CSV handler
   const handleExport = () => {
     const headers = ['Date', 'Receipt', 'Customer', 'Account', 'Mode', 'Savings', 'Status'];
-    const rows = filteredPassbook.map((r) => [
+    const rows = entries.map((r) => [
       r.date,
       r.receipt,
       r.customer,
@@ -113,7 +117,7 @@ export function DaybookPage() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `CBSG_Savings_Daybook_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `CBSG_Savings_Daybook_${selectedDate || new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -122,21 +126,36 @@ export function DaybookPage() {
     setTimeout(() => setToastMessage(''), 4000);
   };
 
+  const totalPages = Math.max(1, pagination.totalPages || 1);
+  const safePage = Math.min(page, totalPages);
+  const rangeStart = pagination.total === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, pagination.total);
+
   return (
     <DashboardLayout>
       <PageHeader
         crumbs={['Home', 'Collections', 'Daybook']}
         title="Customer savings day book"
-        subtitle={summary.date}
+        subtitle={formatDisplayDate(summary?.date) || 'Today'}
+        onRefresh={() => fetchDaybook()}
         actions={
-          <button
-            type="button"
-            onClick={handleExport}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer select-none"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export</span>
-          </button>
+          <>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              aria-label="Select day"
+              className="bg-white/10 text-white text-xs rounded-full border border-white/20 px-3.5 py-2 outline-none backdrop-blur-sm focus:border-white/40 [color-scheme:dark]"
+            />
+            <button
+              type="button"
+              onClick={handleExport}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#c88a29] hover:bg-[#d99a3d] text-[#2c1b15] text-xs font-bold transition-colors shadow-sm cursor-pointer select-none"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export</span>
+            </button>
+          </>
         }
         className="mb-5"
       />
@@ -161,11 +180,11 @@ export function DaybookPage() {
 
       {/* 3. Summary Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {/* Card 1: Today's Customer Savings (Amber Card) */}
+        {/* Card 1: Day's Customer Savings (Amber Card) */}
         <div className="relative overflow-hidden rounded-2xl p-5 bg-gradient-to-r from-[#d9aa5b] to-[#cca053] text-[#2c1b15] shadow-xs select-none flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#2c1b15]/80">
-              TODAY'S CUSTOMER SAVINGS
+              DAY'S CUSTOMER SAVINGS
             </span>
             <div className="w-6 h-6 rounded-lg bg-black/10 flex items-center justify-center">
               <BookOpen className="w-3.5 h-3.5 text-[#2c1b15]" />
@@ -173,7 +192,7 @@ export function DaybookPage() {
           </div>
           <div className="mt-3">
             <span className="text-2xl sm:text-3xl font-extrabold text-[#2c1b15]">
-              {summary.todaySavings}
+              {summary?.todaySavings ?? '₹0'}
             </span>
           </div>
         </div>
@@ -185,7 +204,7 @@ export function DaybookPage() {
           </span>
           <div className="mt-3">
             <span className="text-2xl sm:text-3xl font-extrabold text-[#2c1b15]">
-              {summary.bank}
+              {summary?.bank ?? '₹0'}
             </span>
           </div>
         </div>
@@ -197,7 +216,7 @@ export function DaybookPage() {
           </span>
           <div className="mt-3">
             <span className="text-2xl sm:text-3xl font-extrabold text-[#2c1b15]">
-              {summary.upi}
+              {summary?.upi ?? '₹0'}
             </span>
           </div>
         </div>
@@ -209,11 +228,20 @@ export function DaybookPage() {
           </span>
           <div className="mt-3">
             <span className="text-2xl sm:text-3xl font-extrabold text-[#2c1b15]">
-              {summary.entries}
+              {summary?.entries ?? 0}
             </span>
           </div>
         </div>
       </div>
+
+      {error && !loading && (
+        <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+          {error}
+          <button type="button" className="ml-2 underline cursor-pointer" onClick={() => fetchDaybook()}>
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* 4. Filter Dropdowns */}
       <div className="mb-4 flex items-center gap-3">
@@ -231,12 +259,7 @@ export function DaybookPage() {
           value={selectedMode}
           onChange={setSelectedMode}
           ariaLabel="Filter by payment mode"
-          options={[
-            { value: 'All modes', label: 'All modes' },
-            { value: 'UPI', label: 'UPI' },
-            { value: 'Bank', label: 'Bank Transfer' },
-            { value: 'Cash', label: 'Cash' },
-          ]}
+          options={MODE_OPTIONS}
           className="py-2 min-w-[136px]"
         />
       </div>
@@ -249,21 +272,9 @@ export function DaybookPage() {
 
         <DataTable
           columns={passbookColumns}
-          data={paginatedPassbook}
+          data={filteredPassbook}
           emptyMessage="No passbook records match your filter criteria."
-        />
-
-        <TablePagination
-          page={page}
-          totalPages={totalPages}
-          total={filteredPassbook.length}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={(next) => {
-            setPageSize(next);
-            setPage(1);
-          }}
-          label="entries"
+          staggerRows
         />
       </div>
     </DashboardLayout>
@@ -271,4 +282,3 @@ export function DaybookPage() {
 }
 
 export default DaybookPage;
-

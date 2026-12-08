@@ -296,6 +296,7 @@ export function UsersRolesPage() {
         crumbs={['Home', 'Administration', 'Users & Roles']}
         title="User management & permissions"
         subtitle="Role-based access control, credentials, and staff directory"
+        onRefresh={loadUsers}
         actions={
           <>
             <div className="relative w-full sm:w-64">

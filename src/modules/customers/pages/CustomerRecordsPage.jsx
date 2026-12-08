@@ -320,6 +320,7 @@ export function CustomerRecordsPage() {
         crumbs={['Home', 'Customers', 'Customer Records']}
         title="Customer records"
         subtitle={`${meta.total} ${meta.total === 1 ? 'customer' : 'customers'}`}
+        onRefresh={fetchCustomers}
         actions={
           <>
             <div className="relative w-full sm:w-64">

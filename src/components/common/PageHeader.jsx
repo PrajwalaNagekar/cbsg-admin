@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import { cn } from '../../utils/helpers';
 import { ROUTES } from '../../utils/constants';
 
@@ -39,10 +40,22 @@ const CRUMB_ROUTES = {
  * @param {string} subtitle
  * @param {React.ReactNode} leading - optional content rendered left of the breadcrumb (e.g. back button)
  * @param {React.ReactNode} actions - buttons rendered below subtitle
+ * @param {() => void|Promise<void>} onRefresh - optional refresh handler; renders a refresh button beside the breadcrumb
  * @param {string} className
  */
-export function PageHeader({ crumbs = [], title, subtitle, leading, actions, className = '' }) {
+export function PageHeader({ crumbs = [], title, subtitle, leading, actions, onRefresh, className = '' }) {
   const navigate = useNavigate();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    if (!onRefresh || refreshing) return;
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
   return (
     <div
       className={cn(
@@ -55,8 +68,9 @@ export function PageHeader({ crumbs = [], title, subtitle, leading, actions, cla
         className="absolute -right-10 -top-16 h-44 w-44 rounded-full bg-[#c88a29]/20 blur-2xl"
       />
       <div className="relative">
-        {(crumbs.length > 0 || leading) && (
-          <div className="flex items-center gap-3">
+        {(crumbs.length > 0 || leading || onRefresh) && (
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
             {leading}
             {crumbs.length > 0 && (
           <nav aria-label="Breadcrumb">
@@ -103,6 +117,19 @@ export function PageHeader({ crumbs = [], title, subtitle, leading, actions, cla
               })}
             </ol>
           </nav>
+            )}
+            </div>
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={refreshing}
+                title="Refresh"
+                aria-label="Refresh page data"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 border border-white/20 text-white/80 hover:bg-white/20 hover:text-white transition-all cursor-pointer disabled:opacity-60 shrink-0"
+              >
+                <RefreshCw className={cn('w-3.5 h-3.5', refreshing && 'animate-spin')} />
+              </button>
             )}
           </div>
         )}

@@ -259,12 +259,12 @@ export const publishedSchemes = [
 ];
 
 export const savingsService = {
-  getDepositAccounts() {
-    return mockDepositAccounts.map((acc) => ({
-      ...acc,
-      ...calculateTimeProgress(acc.startDate, acc.endDate),
-      progress: calculateTimeProgress(acc.startDate, acc.endDate).percent,
-    }));
+  async getDepositAccounts(params = {}, signal) {
+    const { data } = await api.get('/admin/deposit-accounts', {
+      params,
+      signal,
+    });
+    return data?.data || { accounts: [], pagination: {}, meta: {} };
   },
 
   getPublishedSchemes() {

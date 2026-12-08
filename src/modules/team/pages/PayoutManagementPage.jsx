@@ -115,6 +115,10 @@ export function PayoutManagementPage() {
       <PageHeader
         crumbs={['Home', 'Team & Incentives', 'Payout Management']}
         title="Payout management"
+        onRefresh={async () => {
+          setPayouts(payoutsService.getPayouts());
+          await new Promise((r) => setTimeout(r, 400));
+        }}
         className="mb-5"
       />
       <div className="space-y-5 max-w-7xl mx-auto pb-16">
