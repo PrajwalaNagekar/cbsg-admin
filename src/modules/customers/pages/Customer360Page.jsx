@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Mail,
@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { notify } from '../../../utils/notify';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 import PageHeader from '../../../components/common/PageHeader';
 import Loader from '../../../components/common/Loader';
 import CustomSelect from '../../../components/common/CustomSelect';
@@ -260,6 +262,8 @@ export function Customer360Page() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [activeTab, setActiveTab] = useState('Savings');
+  const [txPage, setTxPage] = useState(1);
+  const [txPageSize, setTxPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [showMessageModal, setShowMessageModal] = useState(false);
   const [messageText, setMessageText] = useState('');
 
@@ -307,6 +311,19 @@ export function Customer360Page() {
       });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    setTxPage(1);
+  }, [id, activeTab, txPageSize]);
+
+  const transactions = customer?.transactions || [];
+  const txTotalPages = Math.max(1, Math.ceil(transactions.length / txPageSize));
+  const txSafePage = Math.min(txPage, txTotalPages);
+  const txStart = (txSafePage - 1) * txPageSize;
+  const paginatedTransactions = useMemo(
+    () => transactions.slice(txStart, txStart + txPageSize),
+    [transactions, txStart, txPageSize]
+  );
 
   const clearDocPreviews = () => {
     setDocPreviews((current) => {
@@ -867,7 +884,7 @@ export function Customer360Page() {
               Customer Transaction Ledger
             </h4>
             <span className="text-xs text-[#7a6e67] font-medium">
-              {customer.transactions.length} records
+              {transactions.length} records
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -882,14 +899,17 @@ export function Customer360Page() {
                   <th className="py-3 px-4 font-semibold text-right">STATUS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f5f1e8]">
-                {customer.transactions.length === 0 ? (
+              <tbody
+                key={paginatedTransactions.map((tx) => tx.id).join('|') || 'empty'}
+                className="divide-y divide-[#f5f1e8] table-body-reveal"
+              >
+                {transactions.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-10 text-center text-[#8a7e75]">
                       No transactions for this customer.
                     </td>
                   </tr>
-                ) : customer.transactions.map((tx) => (
+                ) : paginatedTransactions.map((tx) => (
                   <tr key={tx.id} className="hover:bg-[#faf7f0]/60 transition-colors">
                     <td className="py-2.5 px-4 text-[#7a6e67] font-mono text-[11px]">
                       {tx.time}
@@ -916,6 +936,21 @@ export function Customer360Page() {
               </tbody>
             </table>
           </div>
+          {transactions.length > 0 && (
+            <TablePagination
+              className="mt-0 rounded-none border-0 border-t border-[#f3efe6] bg-[#faf0da]/60 shadow-none"
+              page={txPage}
+              totalPages={txTotalPages}
+              total={transactions.length}
+              pageSize={txPageSize}
+              onPageChange={setTxPage}
+              onPageSizeChange={(next) => {
+                setTxPageSize(next);
+                setTxPage(1);
+              }}
+              label="transactions"
+            />
+          )}
         </div>
       )}
 

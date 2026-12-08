@@ -4,12 +4,14 @@ import { SidebarTooltip } from './SidebarTooltip';
 
 /**
  * Single sidebar navigation item.
- * Renders a NavLink with icon chip, optional badge, and a portal tooltip
- * when the sidebar is collapsed (icon-only).
+ * `variant`:
+ *  - "rail"   → icon-only dark collapsed rail
+ *  - "panel"  → labeled row in expanded cream panel
  */
-export function SidebarItem({ item, collapsed, onNavigate }) {
+export function SidebarItem({ item, variant = 'panel', onNavigate }) {
   const Icon = item.icon;
   const badge = item.badge || null;
+  const isRail = variant === 'rail';
 
   const link = (
     <NavLink
@@ -17,59 +19,64 @@ export function SidebarItem({ item, collapsed, onNavigate }) {
       end={item.end}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `group relative flex items-center rounded-xl text-xs font-semibold transition-all duration-200 select-none overflow-hidden border border-transparent active:scale-[0.97] ${
-          collapsed ? 'justify-center px-0 py-2.5 mx-1' : 'justify-between px-3 py-2.5 mx-1'
-        } ${
+        [
+          'group relative flex items-center select-none border border-transparent',
+          isRail
+            ? 'justify-center w-11 h-11 mx-auto rounded-xl transition-[background-color,color,box-shadow,transform] duration-200 ease-out'
+            : 'justify-between gap-2 px-3 py-2.5 mx-1 rounded-xl text-[13px] font-medium transition-colors duration-150',
           isActive
-            ? 'sidebar-link-active text-ink'
-            : 'text-ink-soft hover:text-ink hover:bg-white/70 hover:shadow-2xs'
-        }`
+            ? isRail
+              ? 'sidebar-rail-active'
+              : 'sidebar-link-active text-ink'
+            : isRail
+              ? 'text-[#cbb8a4] hover:bg-[#3a281f] hover:text-[#f6e8d4]'
+              : 'text-ink-soft hover:text-ink hover:bg-[#f3ebe0]',
+        ].join(' ')
       }
     >
       {({ isActive }) => (
         <>
-          {/* Active / hover left accent bar */}
-          <span
-            aria-hidden="true"
-            className={`absolute left-0 top-1/2 -translate-y-1/2 w-[3px] rounded-r-full bg-gradient-to-b from-accent to-accent-dark transition-all duration-300 ${
-              isActive
-                ? 'h-5 opacity-100'
-                : 'h-0 opacity-0 group-hover:h-3 group-hover:opacity-40'
-            }`}
-          />
-
-          <div className="flex items-center gap-2.5 min-w-0">
-            {/* Icon chip */}
+          <div className={`flex items-center min-w-0 ${isRail ? '' : 'gap-2.5'}`}>
             <span
-              className={`relative flex items-center justify-center w-8 h-8 rounded-lg transition-all duration-200 shrink-0 ${
-                isActive
-                  ? 'bg-[#c88a29]/15 ring-1 ring-[#c88a29]/30'
-                  : 'bg-transparent group-hover:bg-white group-hover:shadow-2xs'
+              className={`relative flex items-center justify-center shrink-0 ${
+                !isRail
+                  ? `w-8 h-8 rounded-lg ${
+                      isActive
+                        ? 'bg-[#c88a29]/15 text-accent-dark'
+                        : 'bg-transparent text-[#8a7b6a] group-hover:bg-white/70 group-hover:text-ink'
+                    }`
+                  : ''
               }`}
             >
               <Icon
-                className={`w-[18px] h-[18px] transition-colors duration-200 ${
-                  isActive
-                    ? 'text-accent-dark'
-                    : 'text-ink-muted group-hover:text-ink'
+                className={`sidebar-rail-icon transition-colors duration-200 ${
+                  isRail ? 'w-[20px] h-[20px]' : 'w-[17px] h-[17px]'
+                } ${
+                  isRail
+                    ? isActive
+                      ? 'text-[#f5af38]'
+                      : 'text-[#cbb8a4] group-hover:text-[#f6e8d4]'
+                    : isActive
+                      ? 'text-accent-dark'
+                      : 'text-[#8a7b6a] group-hover:text-ink'
                 }`}
+                strokeWidth={1.7}
               />
-              {/* Collapsed badge dot */}
-              {collapsed && badge && (
+              {isRail && badge && (
                 <span
                   aria-hidden="true"
-                  className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full border border-cream-100 ${
-                    badge.variant === 'warning' ? 'bg-accent' : 'bg-mint-text'
+                  className={`absolute -top-1 -right-1 w-2 h-2 rounded-full border border-[#241710] ${
+                    badge.variant === 'warning' ? 'bg-[#f5af38]' : 'bg-emerald-400'
                   }`}
                 />
               )}
             </span>
-            {!collapsed && <span className="truncate">{item.name}</span>}
+            {!isRail && <span className="truncate">{item.name}</span>}
           </div>
 
-          {!collapsed && badge && (
+          {!isRail && badge && (
             <span
-              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border min-w-4 text-center transition-transform duration-200 group-hover:scale-110 ${
+              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border min-w-4 text-center ${
                 badge.variant === 'warning'
                   ? 'bg-accent-soft text-accent-text border-accent-line'
                   : 'bg-mint text-mint-text border-mint-line'
@@ -83,7 +90,7 @@ export function SidebarItem({ item, collapsed, onNavigate }) {
     </NavLink>
   );
 
-  if (!collapsed) return <li>{link}</li>;
+  if (!isRail) return <li>{link}</li>;
 
   return (
     <li>

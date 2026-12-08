@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Plus,
   Building2,
@@ -10,27 +10,38 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   Search,
-  ChevronLeft,
-  ChevronRight,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '../../../components/common/CustomSelect';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
+import DataTable from '../../../components/common/DataTable';
 import { LoadingState } from '../../../components/common/Loader';
 import AddBranchModal from '../components/AddBranchModal';
 import BranchDetailModal from '../components/BranchDetailModal';
 import { branchesService } from '../services/branches.service';
 import { notify } from '../../../utils/notify';
-
-const PAGE_SIZE = 9;
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 
 export function BranchesPage() {
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [viewMode, setViewMode] = useState('card'); // 'card' | 'table'
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: DEFAULT_PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
+  const [transferOptions, setTransferOptions] = useState([]);
   const [isBranchModalOpen, setIsBranchModalOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState(null);
   const [selectedBranch, setSelectedBranch] = useState(null);
@@ -44,12 +55,31 @@ export function BranchesPage() {
     if (pendingDelete) setCachedPendingDelete(pendingDelete);
   }, [pendingDelete]);
 
-  const loadBranches = async () => {
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 400);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, pageSize]);
+
+  const loadBranches = async (overrides = {}) => {
+    const nextPage = overrides.page ?? page;
+    const nextSearch = overrides.search ?? debouncedSearch;
+    const nextLimit = overrides.limit ?? pageSize;
     try {
       setLoading(true);
       setError('');
-      const data = await branchesService.getBranches();
-      setBranches(data);
+      const data = await branchesService.getBranches({
+        page: nextPage,
+        limit: nextLimit,
+        search: nextSearch || undefined,
+      });
+      setBranches(data.branches);
+      setPagination(
+        data.pagination || { page: 1, limit: nextLimit, total: 0, totalPages: 0 }
+      );
     } catch (err) {
       setError(err.message || 'Failed to load branches.');
     } finally {
@@ -59,11 +89,22 @@ export function BranchesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
     branchesService
-      .getBranches(controller.signal)
+      .getBranches(
+        {
+          page,
+          limit: pageSize,
+          search: debouncedSearch || undefined,
+        },
+        controller.signal
+      )
       .then((data) => {
         if (controller.signal.aborted) return;
-        setBranches(data);
+        setBranches(data.branches);
+        setPagination(
+          data.pagination || { page: 1, limit: pageSize, total: 0, totalPages: 0 }
+        );
         setError('');
       })
       .catch((err) => {
@@ -77,14 +118,15 @@ export function BranchesPage() {
     return () => {
       controller.abort();
     };
-  }, []);
+  }, [page, debouncedSearch, pageSize]);
 
   const handleAddBranch = async (newBranch) => {
     try {
       const created = await branchesService.createBranch(newBranch);
-      setBranches((prev) => [created, ...prev]);
       setPage(1);
       notify.success(`Branch "${created.name}" created.`);
+      await loadBranches({ page: 1, limit: pageSize });
+      return created;
     } catch (err) {
       notify.error(err.message || 'Failed to create branch.');
       throw err;
@@ -107,9 +149,15 @@ export function BranchesPage() {
     }
   };
 
-  const openDeleteModal = (branch) => {
+  const openDeleteModal = async (branch) => {
     setPendingDelete(branch);
     setTransferTargetId('');
+    try {
+      const data = await branchesService.getBranches({ page: 1, limit: 100 });
+      setTransferOptions(data.branches || []);
+    } catch {
+      setTransferOptions(branches);
+    }
   };
 
   const closeDeleteModal = () => {
@@ -125,9 +173,18 @@ export function BranchesPage() {
         pendingDelete.id,
         transferTargetId
       );
-      const fresh = await branchesService.getBranches();
-      setBranches(fresh);
-      const refreshedSource = fresh.find((b) => b.id === pendingDelete.id);
+      const fresh = await branchesService.getBranches({
+        page,
+        limit: pageSize,
+        search: debouncedSearch || undefined,
+      });
+      setBranches(fresh.branches);
+      setPagination(
+        fresh.pagination || { page: 1, limit: pageSize, total: 0, totalPages: 0 }
+      );
+      const transferData = await branchesService.getBranches({ page: 1, limit: 100 });
+      setTransferOptions(transferData.branches || []);
+      const refreshedSource = fresh.branches.find((b) => b.id === pendingDelete.id);
       setPendingDelete(
         refreshedSource || {
           ...pendingDelete,
@@ -165,11 +222,7 @@ export function BranchesPage() {
         pendingDelete.id,
         hasStaff ? transferTargetId : null
       );
-      if (hasStaff) {
-        await loadBranches();
-      } else {
-        setBranches((prev) => prev.filter((b) => b.id !== pendingDelete.id));
-      }
+      await loadBranches();
       if (selectedBranch?.id === pendingDelete.id) {
         setSelectedBranch(null);
       }
@@ -192,41 +245,103 @@ export function BranchesPage() {
     setIsBranchModalOpen(true);
   };
 
-  const filteredBranches = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return branches;
-    return branches.filter((branch) => {
-      const name = (branch.name || '').toLowerCase();
-      const city = (branch.city || '').toLowerCase();
-      const state = (branch.state || '').toLowerCase();
-      const location = state ? `${city}, ${state}` : city;
-      return (
-        name.includes(q) ||
-        city.includes(q) ||
-        state.includes(q) ||
-        location.includes(q)
-      );
-    });
-  }, [branches, searchQuery]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredBranches.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedBranches = filteredBranches.slice(startIndex, startIndex + PAGE_SIZE);
-  const rangeStart = filteredBranches.length === 0 ? 0 : startIndex + 1;
-  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredBranches.length);
-
   const handleSearchChange = (value) => {
     setSearchQuery(value);
-    setPage(1);
   };
+
+  const handleViewModeChange = (mode) => {
+    if (mode === viewMode) return;
+    setViewMode(mode);
+  };
+
+  const tableColumns = [
+    {
+      key: 'branch',
+      header: 'Branch',
+      headerClassName: 'pl-5',
+      render: (branch) => (
+        <div className="flex items-center gap-3">
+          {branch.photo ? (
+            <img
+              src={branch.photo}
+              alt=""
+              className="w-8 h-8 rounded-full object-cover border border-[#e0d9cb]"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-[#2c1b15] text-[#cca04b] flex items-center justify-center shrink-0">
+              <Building2 className="w-3.5 h-3.5" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="font-bold text-[#2c1b15] truncate">{branch.name}</p>
+            <p className="text-[10px] text-[#8c8076] truncate">
+              {branch.state ? `${branch.city}, ${branch.state}` : branch.city || '—'}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'teamLeads',
+      header: 'Team Leads',
+      render: (branch) => (
+        <span className="font-semibold text-[#2c1b15]">{branch.teamLeadCount ?? 0}</span>
+      ),
+    },
+    {
+      key: 'managers',
+      header: 'Managers',
+      render: (branch) => (
+        <span className="font-semibold text-[#2c1b15]">{branch.managerCount ?? 0}</span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      header: 'Created',
+      render: (branch) =>
+        branch.createdAt
+          ? new Date(branch.createdAt).toLocaleDateString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            })
+          : '—',
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'right',
+      headerClassName: 'pr-5',
+      cellClassName: 'pr-5',
+      render: (branch) => (
+        <div className="inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            title="Edit branch"
+            onClick={() => openEditModal(branch)}
+            className="p-1.5 text-stone-400 hover:text-[#2c1b15] hover:bg-[#f6f2e9] rounded-lg transition-colors cursor-pointer"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            title="Delete branch"
+            onClick={() => openDeleteModal(branch)}
+            className="p-1.5 text-stone-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   const deleteTarget = pendingDelete || cachedPendingDelete;
   const pendingHasStaff = deleteTarget
     ? (deleteTarget.teamLeadCount || 0) + (deleteTarget.managerCount || 0) > 0
     : false;
   const otherBranches = deleteTarget
-    ? branches.filter((b) => b.id !== deleteTarget.id)
+    ? transferOptions.filter((b) => b.id !== deleteTarget.id)
     : [];
 
   return (
@@ -234,11 +349,7 @@ export function BranchesPage() {
       <PageHeader
         crumbs={['Home', 'Administration', 'Branches']}
         title="Branches"
-        subtitle={
-          searchQuery.trim()
-            ? `${filteredBranches.length} of ${branches.length} branch${branches.length === 1 ? '' : 'es'}`
-            : `${branches.length} branch${branches.length === 1 ? '' : 'es'}`
-        }
+        subtitle={`${pagination.total} branch${pagination.total === 1 ? '' : 'es'}`}
         actions={
           <>
             <div className="relative w-full sm:w-64">
@@ -261,6 +372,35 @@ export function BranchesPage() {
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
+            </div>
+
+            <div className="inline-flex items-center rounded-full border border-white/20 bg-white/10 p-0.5 backdrop-blur-sm">
+              <button
+                type="button"
+                onClick={() => handleViewModeChange('card')}
+                aria-label="Card view"
+                aria-pressed={viewMode === 'card'}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                  viewMode === 'card'
+                    ? 'bg-[#c88a29] text-[#2c1b15]'
+                    : 'text-white/70 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewModeChange('table')}
+                aria-label="Table view"
+                aria-pressed={viewMode === 'table'}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-[#c88a29] text-[#2c1b15]'
+                    : 'text-white/70 hover:text-white'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+              </button>
             </div>
 
             <button
@@ -287,15 +427,28 @@ export function BranchesPage() {
 
         <div className="flex min-h-[32rem] flex-col gap-5">
           <div className="flex min-h-0 flex-1 flex-col">
-            {loading ? (
+            {viewMode === 'table' ? (
+              <DataTable
+                columns={tableColumns}
+                data={branches}
+                loading={loading}
+                loadingMessage="Loading branches..."
+                emptyMessage={
+                  debouncedSearch
+                    ? `No branches found matching "${searchQuery.trim()}".`
+                    : 'No branches yet. Click "Add branch" to create one.'
+                }
+                onRowClick={setSelectedBranch}
+              />
+            ) : loading ? (
               <div className="flex flex-1 items-center justify-center rounded-2xl border border-[#e8e2d5] bg-white py-16 shadow-2xs">
                 <LoadingState label="Loading branches..." />
               </div>
-            ) : branches.length === 0 && !error ? (
+            ) : pagination.total === 0 && !debouncedSearch && !error ? (
               <div className="flex flex-1 items-center justify-center rounded-2xl border border-[#e8e2d5] bg-white p-12 text-center text-xs text-[#8a7e75]">
                 No branches yet. Click &ldquo;Add branch&rdquo; to create one.
               </div>
-            ) : filteredBranches.length === 0 ? (
+            ) : branches.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-2xl border border-[#e8e2d5] bg-white p-12 text-center">
                 <p className="text-xs text-[#8a7e75]">
                   No branches found matching &ldquo;{searchQuery.trim()}&rdquo;.
@@ -309,8 +462,11 @@ export function BranchesPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid flex-1 content-start grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {paginatedBranches.map((branch) => (
+              <div
+                key={branches.map((b) => b.id).join('|')}
+                className="grid flex-1 content-start grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 table-body-reveal"
+              >
+                {branches.map((branch) => (
                   <div
                     key={branch.id}
                     onClick={() => setSelectedBranch(branch)}
@@ -412,86 +568,21 @@ export function BranchesPage() {
             )}
           </div>
 
-          {/* Pagination — always at bottom, including empty states */}
           {!loading && (
-            <div className="mt-auto flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-              <p className="text-[11px] font-medium text-[#8a6d3b]">
-                Showing{' '}
-                <span className="font-bold text-[#2c1b15]">
-                  {rangeStart}–{rangeEnd}
-                </span>{' '}
-                of{' '}
-                <span className="font-bold text-[#2c1b15]">
-                  {filteredBranches.length}
-                </span>{' '}
-                branch{filteredBranches.length === 1 ? '' : 'es'}
-              </p>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={safePage <= 1 || filteredBranches.length === 0}
-                  aria-label="Previous page"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-
-                {(filteredBranches.length === 0
-                  ? [1]
-                  : Array.from({ length: totalPages }, (_, i) => i + 1)
-                      .filter(
-                        (n) =>
-                          n === 1 ||
-                          n === totalPages ||
-                          Math.abs(n - safePage) <= 1
-                      )
-                      .reduce((acc, n, idx, arr) => {
-                        if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-                        acc.push(n);
-                        return acc;
-                      }, [])
-                ).map((item, idx) =>
-                  item === '…' ? (
-                    <span
-                      key={`ellipsis-${idx}`}
-                      className="px-1 text-[11px] font-semibold text-[#8a6d3b]"
-                    >
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setPage(item)}
-                      disabled={filteredBranches.length === 0}
-                      aria-label={`Page ${item}`}
-                      aria-current={item === safePage ? 'page' : undefined}
-                      className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer disabled:cursor-not-allowed ${
-                        item === safePage
-                          ? 'bg-[#2c1b15] text-white shadow-xs'
-                          : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={
-                    safePage >= totalPages || filteredBranches.length === 0
-                  }
-                  aria-label="Next page"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+            <TablePagination
+              className="mt-auto"
+              alwaysShow
+              page={page}
+              totalPages={pagination.totalPages || 1}
+              total={pagination.total}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              label={pagination.total === 1 ? 'branch' : 'branches'}
+            />
           )}
         </div>
 

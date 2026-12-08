@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Check,
-  ChevronLeft,
-  ChevronRight,
   Filter,
   Pencil,
   Search,
@@ -15,6 +13,8 @@ import { SmoothTableContainer } from '../../../components/common/SmoothTableCont
 import PayoutReviewModal from '../components/PayoutReviewModal';
 import { notify } from '../../../utils/notify';
 import { payoutsService } from '../services/payouts.service';
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 
 const CATEGORY_OPTIONS = [
   { value: 'All', label: 'All' },
@@ -29,14 +29,13 @@ const STATUS_OPTIONS = [
   { value: 'All', label: 'All' },
 ];
 
-const PAGE_SIZE = 10;
-
 export function PayoutManagementPage() {
   const [payouts, setPayouts] = useState(() => payoutsService.getPayouts());
   const [activeTab, setActiveTab] = useState('All'); // 'All' | 'Customers' | 'EM' | 'Team Leads'
   const [statusFilter, setStatusFilter] = useState('Pending'); // 'Pending' | 'Settled' | 'All'
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [selectedPayout, setSelectedPayout] = useState(null);
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [commentDraft, setCommentDraft] = useState('');
@@ -63,12 +62,10 @@ export function PayoutManagementPage() {
     });
   }, [payouts, activeTab, statusFilter, searchQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredPayouts.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredPayouts.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedPayouts = filteredPayouts.slice(startIndex, startIndex + PAGE_SIZE);
-  const rangeStart = filteredPayouts.length === 0 ? 0 : startIndex + 1;
-  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredPayouts.length);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedPayouts = filteredPayouts.slice(startIndex, startIndex + pageSize);
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
@@ -168,12 +165,15 @@ export function PayoutManagementPage() {
           </div>
         </div>
 
-        {/* Payouts Table (matching exact screenshot) */}
-        <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs overflow-hidden">
-          <SmoothTableContainer>
-            <table className="w-full text-left border-collapse">
+        {/* Payouts Table */}
+        <div
+          className="rounded-2xl border border-[#e8d9bd] overflow-hidden shadow-[0_1px_2px_rgba(44,27,21,0.05),0_8px_24px_rgba(200,138,41,0.10)]"
+          style={{ backgroundColor: '#faf0da' }}
+        >
+          <SmoothTableContainer scrollClassName="bg-white/70">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[#f0eae0] text-[10.5px] uppercase tracking-wider text-[#8f8278] font-bold">
+                <tr className="border-b border-[#ecd9b8] bg-[#f3e7cf]/70 text-[10.5px] uppercase tracking-wider text-[#8a6d3b]">
                   <th className="py-3.5 px-4 font-semibold">Beneficiary</th>
                   <th className="py-3.5 px-4 font-semibold">Type</th>
                   <th className="py-3.5 px-4 font-semibold">Requested</th>
@@ -187,7 +187,7 @@ export function PayoutManagementPage() {
               </thead>
               <tbody
                 key={`${safePage}-${activeTab}-${statusFilter}-${searchQuery}`}
-                className="divide-y divide-[#f7f2ea] text-xs"
+                className="divide-y divide-[#f0e4c8] table-body-reveal text-xs"
               >
                 {paginatedPayouts.length === 0 ? (
                   <tr>
@@ -325,67 +325,18 @@ export function PayoutManagementPage() {
           </SmoothTableContainer>
         </div>
 
-        {/* Pagination */}
-        {filteredPayouts.length > 0 && (
-          <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-            <p className="text-[11px] font-medium text-[#8a6d3b]">
-              Showing <span className="font-bold text-[#2c1b15]">{rangeStart}–{rangeEnd}</span> of{' '}
-              <span className="font-bold text-[#2c1b15]">{filteredPayouts.length}</span> payouts
-            </p>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={safePage <= 1}
-                aria-label="Previous page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
-                .reduce((acc, n, idx, arr) => {
-                  if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-                  acc.push(n);
-                  return acc;
-                }, [])
-                .map((item, idx) =>
-                  item === '…' ? (
-                    <span key={`ellipsis-${idx}`} className="px-1 text-[11px] font-semibold text-[#8a6d3b]">
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setPage(item)}
-                      aria-label={`Page ${item}`}
-                      aria-current={item === safePage ? 'page' : undefined}
-                      className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                        item === safePage
-                          ? 'bg-[#2c1b15] text-white shadow-xs'
-                          : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
-
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={safePage >= totalPages}
-                aria-label="Next page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
+        <TablePagination
+          page={page}
+          totalPages={totalPages}
+          total={filteredPayouts.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setPage(1);
+          }}
+          label="payouts"
+        />
 
         {/* Maker-Checker Payout Review Modal */}
         <PayoutReviewModal

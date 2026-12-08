@@ -104,7 +104,27 @@ export const summarizePermissions = (permissions = {}) => {
 export const usersService = {
   async getUsers(params = {}, signal) {
     const { data } = await api.get('/admin/users', { params, signal });
-    return Array.isArray(data?.data) ? data.data : [];
+    const payload = data?.data;
+    if (Array.isArray(payload)) {
+      return {
+        users: payload,
+        pagination: {
+          page: 1,
+          limit: payload.length || 10,
+          total: payload.length,
+          totalPages: payload.length ? 1 : 0,
+        },
+      };
+    }
+    return {
+      users: Array.isArray(payload?.users) ? payload.users : [],
+      pagination: payload?.pagination || {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+      },
+    };
   },
 
   async createUser(payload) {

@@ -7,8 +7,6 @@ import {
   BellRing,
   Calendar,
   Check,
-  ChevronLeft,
-  ChevronRight,
   CreditCard,
   Info,
   Loader2,
@@ -26,8 +24,8 @@ import { LoadingState } from '../../../components/common/Loader';
 import { notificationsService } from '../services/notifications.service';
 import { timeAgo } from '../../../utils/helpers';
 import { notify } from '../../../utils/notify';
-
-const PAGE_SIZE = 15;
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 
 const AUDIENCE_OPTIONS = [
   { value: '', label: 'All Audiences' },
@@ -151,9 +149,10 @@ const formatIstFull = (iso) => {
 
 export function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [pagination, setPagination] = useState({
     page: 1,
-    limit: PAGE_SIZE,
+    limit: DEFAULT_PAGE_SIZE,
     total: 0,
     totalPages: 0,
   });
@@ -206,7 +205,7 @@ export function NotificationsPage() {
   const queryParams = useMemo(
     () => ({
       page,
-      limit: PAGE_SIZE,
+      limit: pageSize,
       role: roleFilter || undefined,
       type: typeFilter || undefined,
       search: debouncedSearch || undefined,
@@ -214,7 +213,7 @@ export function NotificationsPage() {
       to: dateRangeParams.to,
       order: sortOrder,
     }),
-    [page, roleFilter, typeFilter, debouncedSearch, dateRangeParams, sortOrder]
+    [page, pageSize, roleFilter, typeFilter, debouncedSearch, dateRangeParams, sortOrder]
   );
 
   const hasActiveFilters =
@@ -243,7 +242,7 @@ export function NotificationsPage() {
         const res = await notificationsService.getNotifications(queryParams);
         setNotifications(res.notifications || []);
         setPagination(
-          res.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 }
+          res.pagination || { page: 1, limit: pageSize, total: 0, totalPages: 0 }
         );
         setError('');
       } catch (err) {
@@ -265,7 +264,7 @@ export function NotificationsPage() {
         if (!active) return;
         setNotifications(res.notifications || []);
         setPagination(
-          res.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 }
+          res.pagination || { page: 1, limit: pageSize, total: 0, totalPages: 0 }
         );
         setError('');
       })
@@ -294,11 +293,6 @@ export function NotificationsPage() {
       setBusyId('');
     }
   };
-
-  const totalPages = Math.max(1, pagination.totalPages || 1);
-  const safePage = Math.min(page, totalPages);
-  const rangeStart = pagination.total === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(safePage * PAGE_SIZE, pagination.total);
 
   return (
     <DashboardLayout>
@@ -566,40 +560,19 @@ export function NotificationsPage() {
           </div>
         )}
 
-        {/* Pagination Footer */}
-        {pagination.total > 0 && (
-          <div className="px-5 py-3.5 bg-[#faf7f0] border-t border-[#e8e2d5] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#6f6355]">
-            <span>
-              Showing <strong className="text-[#2c1b15]">{rangeStart}</strong>–
-              <strong className="text-[#2c1b15]">{rangeEnd}</strong> of{' '}
-              <strong className="text-[#2c1b15]">{pagination.total}</strong> notifications
-            </span>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#ded8cb] bg-white text-xs font-semibold text-[#2c1b15] hover:bg-[#f6f2e9] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                Prev
-              </button>
-              <span className="font-mono text-[11px] px-2">
-                Page {safePage} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#ded8cb] bg-white text-xs font-semibold text-[#2c1b15] hover:bg-[#f6f2e9] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-              >
-                Next
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        <TablePagination
+          className="mt-0 rounded-none border-0 border-t border-[#e8e2d5] bg-[#faf7f0] shadow-none"
+          page={page}
+          totalPages={pagination.totalPages || 1}
+          total={pagination.total}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setPage(1);
+          }}
+          label="notifications"
+        />
       </div>
     </DashboardLayout>
   );

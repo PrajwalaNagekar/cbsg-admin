@@ -134,7 +134,7 @@ export function AuditDetailModal({ log, parsed, entry, isOpen, onClose }) {
                 <th className="py-2.5 px-3.5 font-semibold">After</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f3ede1]">
+            <tbody className="divide-y divide-[#f3ede1] table-body-reveal">
               {currentParsed.changes.map((item) => (
                 <tr key={item.key} className="align-top hover:bg-[#fcfaf5]">
                   <td className="py-2.5 px-3.5 font-semibold text-[#2c1b15] whitespace-nowrap">

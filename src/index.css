@@ -121,24 +121,58 @@
   }
 }
 
-/* Sidebar active link — soft amber glow + fade/slide in */
+/* Sidebar active link — warm amber tint on cream (no enter animation = no flicker on nav) */
 .sidebar-link-active {
-  background: linear-gradient(90deg, rgba(200, 138, 41, 0.14) 0%, rgba(255, 255, 255, 0.9) 55%, rgba(255, 255, 255, 1) 100%);
-  border: 1px solid rgba(200, 138, 41, 0.25);
+  background: linear-gradient(90deg, rgba(200, 138, 41, 0.16) 0%, rgba(255, 252, 246, 0.95) 60%, #fffdf8 100%);
+  border: 1px solid rgba(200, 138, 41, 0.28);
   box-shadow:
-    0 1px 2px rgba(44, 27, 21, 0.06),
-    0 4px 14px rgba(200, 138, 41, 0.12);
-  animation: sidebarLinkIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    0 1px 2px rgba(44, 27, 21, 0.05),
+    0 4px 12px rgba(200, 138, 41, 0.1);
 }
 
-@keyframes sidebarLinkIn {
-  from {
-    opacity: 0.4;
-    transform: translateX(-4px);
+/* Icon-only rail: small smooth select pop */
+.sidebar-rail-active {
+  background: #3d2a20;
+  color: #f5af38;
+  box-shadow: inset 0 0 0 1px rgba(245, 175, 56, 0.28);
+  animation: sidebarRailSelect 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-rail-active .sidebar-rail-icon {
+  animation: sidebarRailIconPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sidebarRailSelect {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
   }
-  to {
+  60% {
+    transform: scale(1.04);
     opacity: 1;
-    transform: translateX(0);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes sidebarRailIconPop {
+  0% {
+    transform: scale(0.85);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-rail-active,
+  .sidebar-rail-active .sidebar-rail-icon {
+    animation: none;
   }
 }
 
@@ -149,9 +183,54 @@
   border-radius: 10px;
 }
 
+/* Smooth open / close shell */
+.sidebar-shell {
+  transition:
+    width 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 420ms ease,
+    border-color 420ms ease,
+    box-shadow 420ms ease,
+    color 320ms ease;
+  will-change: width;
+}
+
+.sidebar-content-layer {
+  transition:
+    opacity 220ms ease,
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-content-layer.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-6px);
+}
+
+.sidebar-content-layer.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+.sidebar-main-shift {
+  transition: padding-left 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-mobile-drawer {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-mobile-backdrop {
+  transition: opacity 280ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-link-active {
-    animation: none;
+  .sidebar-shell,
+  .sidebar-content-layer,
+  .sidebar-main-shift,
+  .sidebar-mobile-drawer,
+  .sidebar-mobile-backdrop {
+    transition-duration: 0.01ms !important;
   }
   .sidebar-root *,
   .sidebar-root *::before,
@@ -159,17 +238,6 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-  }
-}
-
-@keyframes sidebarLinkIn {
-  from {
-    opacity: 0.4;
-    transform: translateX(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
   }
 }
 
@@ -371,41 +439,19 @@
 
 /* Slim themed scrollbar for sidebar nav */
 .sidebar-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: #d8cdb9 transparent;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge legacy */
 }
 .sidebar-scroll::-webkit-scrollbar {
-  width: 5px;
-}
-.sidebar-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.sidebar-scroll::-webkit-scrollbar-thumb {
-  background: #d8cdb9;
-  border-radius: 999px;
-}
-.sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  background: #c4b49c;
+  width: 0;
+  height: 0;
+  display: none; /* Chrome/Safari */
 }
 
-/* Collection trends chart — left-to-right reveal */
-.collection-chart-reveal {
-  transform-origin: 0 0;
-  animation: collectionChartReveal 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes collectionChartReveal {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
+/* Collection trends chart — reserved for reduced-motion fallbacks */
 @media (prefers-reduced-motion: reduce) {
-  .collection-chart-reveal {
-    animation: none;
+  .collection-chart-fade {
+    animation: none !important;
   }
 }
 

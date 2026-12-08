@@ -1,22 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  Bell,
-  Menu,
-  ChevronDown,
-  User,
-  Settings,
-  LogOut,
-  Shield,
-  ArrowRight,
-} from 'lucide-react';
+import { Bell, Menu, ArrowRight } from 'lucide-react';
 import { GoSidebarCollapse, GoSidebarExpand } from 'react-icons/go';
 import useAuth from '../../modules/auth/hooks/useAuth';
 import useClickOutside from '../../hooks/useClickOutside';
-import { APP_CONFIG, ROUTES } from '../../utils/constants';
+import { ROUTES } from '../../utils/constants';
 import { hasPagePermission } from '../../utils/permissions';
 import { timeAgo } from '../../utils/helpers';
-import { notify } from '../../utils/notify';
 import {
   NOTIFICATIONS_UPDATED_EVENT,
   notificationsService,
@@ -51,32 +41,24 @@ const PAGE_TITLES = [
 const getPageTitle = (pathname) => {
   const match = PAGE_TITLES.find(
     (p) =>
-      (p.exact ? pathname === p.prefix : pathname === p.prefix || pathname.startsWith(`${p.prefix}/`))
+      (p.exact
+        ? pathname === p.prefix
+        : pathname === p.prefix || pathname.startsWith(`${p.prefix}/`))
   );
   return match?.title || 'Dashboard';
 };
 
 export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false }) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const pageTitle = getPageTitle(location.pathname);
 
   const canViewNotifications = hasPagePermission(user, 'notifications', 'view');
-  const canViewSettings = hasPagePermission(user, 'settings', 'view');
-  const displayRole =
-    user?.assignedRole ||
-    (user?.role === 'sub_admin' ? 'Sub-admin' : user?.role) ||
-    APP_CONFIG.DEMO_STAFF_ROLE;
-
-  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
-
-  const profileRef = useRef(null);
   const notifRef = useRef(null);
 
-  useClickOutside(profileRef, () => setProfileDropdownOpen(false));
   useClickOutside(notifRef, () => setNotificationsOpen(false));
 
   const loadBellNotifications = useCallback(() => {
@@ -96,221 +78,108 @@ export function Header({ setMobileOpen, toggleSidebarCollapse, collapsed = false
     return () => window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, handler);
   }, [loadBellNotifications]);
 
-  const handleLogout = async () => {
-    try {
-      await logout();
-      notify.info('You have been signed out.');
-    } catch {
-      notify.error('Sign out failed. Please try again.');
-    }
-    navigate(ROUTES.LOGIN);
-  };
-
-  const handleNotificationClick = () => {
-    setNotificationsOpen(false);
-    navigate(ROUTES.NOTIFICATIONS);
-  };
-
   return (
-    <header className="h-16 bg-cream-50/90 backdrop-blur-md border-b border-cream-line sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4">
-      {/* Left: nav triggers + page title */}
-      <div className="flex items-center gap-2.5 min-w-0">
-        {/* Mobile menu trigger */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          className="lg:hidden p-2 text-ink-soft hover:text-ink rounded-xl hover:bg-cream-200 transition-colors cursor-pointer"
-          aria-label="Open navigation menu"
-        >
-          <Menu className="w-4.5 h-4.5" />
-        </button>
+    <header className="sticky top-0 z-30 px-4 sm:px-6 pt-3 pb-2">
+      <div className="h-14 px-3 sm:px-4 flex items-center justify-between gap-3 rounded-2xl bg-white/75 backdrop-blur-md border border-black/[0.05] shadow-[0_4px_20px_rgba(28,25,23,0.04)]">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="lg:hidden p-2 text-[#6b635a] hover:text-[#1f1a16] rounded-xl hover:bg-[#f3f1ec] transition-colors cursor-pointer"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="w-4.5 h-4.5" />
+          </button>
 
-        {/* Desktop collapse toggle — icon reflects state */}
-        <button
-          type="button"
-          onClick={toggleSidebarCollapse}
-          className="hidden lg:flex p-2 text-ink-soft hover:text-accent-dark rounded-xl hover:bg-cream-200 transition-colors cursor-pointer"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed ? (
-            <GoSidebarExpand className="w-4.5 h-4.5" />
-          ) : (
-            <GoSidebarCollapse className="w-4.5 h-4.5" />
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={toggleSidebarCollapse}
+            className="hidden lg:flex p-2 text-[#6b635a] hover:text-[#1f1a16] rounded-xl hover:bg-[#f3f1ec] transition-colors cursor-pointer"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? (
+              <GoSidebarExpand className="w-4.5 h-4.5" />
+            ) : (
+              <GoSidebarCollapse className="w-4.5 h-4.5" />
+            )}
+          </button>
 
-        {/* Page title */}
-        <div className="min-w-0">
-          <h1 className="text-sm sm:text-base font-bold text-ink tracking-tight truncate leading-tight">
+          <h1 className="text-[15px] sm:text-base font-bold text-[#1f1a16] tracking-tight truncate">
             {pageTitle}
           </h1>
-          <p className="hidden sm:block text-[10.5px] text-ink-muted leading-tight">
-            {APP_CONFIG.APP_NAME}
-          </p>
         </div>
-      </div>
 
-      {/* Right: Notifications & Staff Profile */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Notification Bell */}
         {canViewNotifications && (
-        <div className="relative" ref={notifRef}>
-          <button
-            type="button"
-            onClick={() => {
-              const next = !notificationsOpen;
-              setNotificationsOpen(next);
-              if (next) loadBellNotifications();
-            }}
-            className="p-2 text-ink-soft hover:text-ink rounded-xl hover:bg-cream-200 transition-colors relative cursor-pointer"
-            aria-label="Notifications"
-            aria-expanded={notificationsOpen}
-          >
-            <Bell className="w-4.5 h-4.5" />
-          </button>
+          <div className="relative" ref={notifRef}>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !notificationsOpen;
+                setNotificationsOpen(next);
+                if (next) loadBellNotifications();
+              }}
+              className="p-2.5 text-[#6b635a] hover:text-[#1f1a16] rounded-xl hover:bg-[#f3f1ec] transition-colors relative cursor-pointer"
+              aria-label="Notifications"
+              aria-expanded={notificationsOpen}
+            >
+              <Bell className="w-4.5 h-4.5" strokeWidth={1.75} />
+            </button>
 
-          {/* Notifications Dropdown */}
-          {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-cream-line overflow-hidden z-50">
-              <div className="p-3.5 border-b border-cream-line/60 flex items-center justify-between bg-cream-100/60">
-                <span className="font-bold text-xs text-ink">Notifications</span>
-                <span className="text-[10px] font-semibold text-accent-text bg-accent-soft px-2 py-0.5 rounded-full">
-                  {notifications.length} recent
-                </span>
-              </div>
-              <div className="divide-y divide-cream-line/50 max-h-72 overflow-y-auto">
-                {notifications.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-ink-muted">
-                    No notifications yet.
-                  </div>
-                ) : (
-                  notifications.map((n) => (
-                    <button
-                      key={n.id}
-                      type="button"
-                      onClick={handleNotificationClick}
-                      className="w-full text-left p-3 hover:bg-cream-50 text-xs transition-colors cursor-pointer"
-                    >
-                      <p className="font-bold text-ink text-[11px] truncate">
-                        {n.heading}
-                      </p>
-                      <p className="text-ink-muted text-[11px] mt-0.5 line-clamp-2">
-                        {n.body}
-                      </p>
-                      <span className="text-[9px] text-ink-muted/70 mt-1 block">
-                        {timeAgo(n.createdAt)}
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-              <div className="p-2.5 border-t border-cream-line/60 bg-cream-50/70">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotificationsOpen(false);
-                    navigate(ROUTES.NOTIFICATIONS);
-                  }}
-                  className="w-full py-1.5 px-3 rounded-xl text-[11px] font-bold text-accent-dark hover:bg-cream-100 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span>View all notifications</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-        )}
-
-        {/* Staff Profile Avatar & Info */}
-        <div className="relative" ref={profileRef}>
-          <button
-            type="button"
-            onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-            className="flex items-center gap-2.5 p-1 rounded-xl hover:bg-cream-200 transition-colors cursor-pointer"
-            aria-label="Account menu"
-            aria-expanded={profileDropdownOpen}
-          >
-            {user?.photo ? (
-              <img
-                src={user.photo}
-                alt={user?.name || 'Admin'}
-                className="w-8 h-8 rounded-full object-cover border border-cream-line"
-              />
-            ) : (
-              <span className="w-8 h-8 rounded-full bg-ink text-accent text-xs font-bold flex items-center justify-center border border-cream-line">
-                {(user?.name || 'A').charAt(0).toUpperCase()}
-              </span>
-            )}
-            <div className="hidden sm:block text-left leading-tight">
-              <p className="text-xs font-bold text-ink">
-                {user?.name || APP_CONFIG.DEMO_STAFF_NAME}
-              </p>
-              <p className="text-[10.5px] text-ink-muted">
-                {displayRole}
-              </p>
-            </div>
-            <ChevronDown className="w-3.5 h-3.5 text-ink-muted hidden sm:block" />
-          </button>
-
-          {/* Profile Dropdown */}
-          {profileDropdownOpen && (
-            <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-cream-line p-2 z-50">
-              <div className="p-3 border-b border-cream-line/60 bg-cream-100/60 rounded-xl mb-1">
-                <p className="text-xs font-bold text-ink">
-                  {user?.name || APP_CONFIG.DEMO_STAFF_NAME}
-                </p>
-                <p className="text-[11px] text-ink-muted truncate">
-                  {user?.email || '—'}
-                </p>
-                <div className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-semibold text-mint-text bg-mint px-2 py-0.5 rounded-full border border-mint-line">
-                  <Shield className="w-3 h-3" />
-                  Authenticated Session
+            {notificationsOpen && (
+              <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-black/[0.06] overflow-hidden z-50">
+                <div className="p-3.5 border-b border-[#eeeae3] flex items-center justify-between bg-[#faf9f7]">
+                  <span className="font-bold text-xs text-ink">Notifications</span>
+                  <span className="text-[10px] font-semibold text-accent-text bg-accent-soft px-2 py-0.5 rounded-full">
+                    {notifications.length} recent
+                  </span>
                 </div>
-              </div>
-
-              <div className="space-y-0.5 text-xs font-medium">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileDropdownOpen(false);
-                    navigate(ROUTES.PROFILE);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-ink-soft hover:text-ink hover:bg-cream-100 rounded-lg cursor-pointer"
-                >
-                  <User className="w-3.5 h-3.5 text-ink-muted" />
-                  <span>My Profile</span>
-                </button>
-
-                {canViewSettings && (
+                <div className="divide-y divide-[#f0ece4] max-h-72 overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-ink-muted">
+                      No notifications yet.
+                    </div>
+                  ) : (
+                    notifications.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => {
+                          setNotificationsOpen(false);
+                          navigate(ROUTES.NOTIFICATIONS);
+                        }}
+                        className="w-full text-left p-3 hover:bg-[#faf9f7] text-xs transition-colors cursor-pointer"
+                      >
+                        <p className="font-bold text-ink text-[11px] truncate">
+                          {n.heading}
+                        </p>
+                        <p className="text-ink-muted text-[11px] mt-0.5 line-clamp-2">
+                          {n.body}
+                        </p>
+                        <span className="text-[9px] text-ink-muted/70 mt-1 block">
+                          {timeAgo(n.createdAt)}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+                <div className="p-2.5 border-t border-[#eeeae3] bg-[#faf9f7]">
                   <button
                     type="button"
                     onClick={() => {
-                      setProfileDropdownOpen(false);
-                      navigate(ROUTES.SETTINGS);
+                      setNotificationsOpen(false);
+                      navigate(ROUTES.NOTIFICATIONS);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-ink-soft hover:text-ink hover:bg-cream-100 rounded-lg cursor-pointer"
+                    className="w-full py-1.5 px-3 rounded-xl text-[11px] font-bold text-accent-dark hover:bg-[#f3f1ec] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Settings className="w-3.5 h-3.5 text-ink-muted" />
-                    <span>Settings</span>
+                    <span>View all notifications</span>
+                    <ArrowRight className="w-3 h-3" />
                   </button>
-                )}
+                </div>
               </div>
-
-              <div className="pt-1 mt-1 border-t border-cream-line/60">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 rounded-lg cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

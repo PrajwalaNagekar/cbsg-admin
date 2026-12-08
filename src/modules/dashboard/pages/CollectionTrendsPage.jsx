@@ -18,6 +18,8 @@ import { dashboardService } from '../services/dashboard.service';
 import { ROUTES } from '../../../utils/constants';
 import { formatCurrency } from '../../../utils/helpers';
 import { notify } from '../../../utils/notify';
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 
 const RANGE_OPTIONS = [
   { id: '7d', label: '7D' },
@@ -44,6 +46,8 @@ export function CollectionTrendsPage() {
   const [paymentType, setPaymentType] = useState('all');
   const [chartMode, setChartMode] = useState('area');
   const [activeTab, setActiveTab] = useState('daily');
+  const [tablePage, setTablePage] = useState(1);
+  const [tablePageSize, setTablePageSize] = useState(DEFAULT_PAGE_SIZE);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reloading, setReloading] = useState(false);
@@ -76,6 +80,10 @@ export function CollectionTrendsPage() {
     },
     [canFetch, range, customStart, customEnd, branchId, paymentType]
   );
+
+  useEffect(() => {
+    setTablePage(1);
+  }, [activeTab, range, customStart, customEnd, branchId, paymentType, tablePageSize]);
 
   useEffect(() => {
     if (!canFetch) return;
@@ -134,6 +142,13 @@ export function CollectionTrendsPage() {
   const summary = data?.summary || {};
   const series = data?.series || [];
   const reversedSeries = [...series].reverse();
+  const recentDeposits = data?.recentDeposits || [];
+  const tableRows = activeTab === 'daily' ? reversedSeries : recentDeposits;
+  const tableTotalPages = Math.max(1, Math.ceil(tableRows.length / tablePageSize));
+  const tableSafePage = Math.min(tablePage, tableTotalPages);
+  const tableStart = (tableSafePage - 1) * tablePageSize;
+  const pagedDaily = reversedSeries.slice(tableStart, tableStart + tablePageSize);
+  const pagedDeposits = recentDeposits.slice(tableStart, tableStart + tablePageSize);
   const branchOptions = [
     { value: 'all', label: 'All branches' },
     ...(data?.branches || []).map((b) => ({ value: b.id, label: b.name })),
@@ -512,7 +527,10 @@ export function CollectionTrendsPage() {
                     <th className="py-3 px-4 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f7f2ea]">
+                <tbody
+                  key={pagedDaily.map((day) => day.isoDate).join('|') || 'empty'}
+                  className="divide-y divide-[#f7f2ea] table-body-reveal"
+                >
                   {reversedSeries.length === 0 ? (
                     <tr>
                       <td colSpan={3} className="py-8 text-center text-[#8f8278]">
@@ -520,7 +538,7 @@ export function CollectionTrendsPage() {
                       </td>
                     </tr>
                   ) : (
-                    reversedSeries.map((day) => (
+                    pagedDaily.map((day) => (
                       <tr key={day.isoDate} className="hover:bg-[#faf7f2]">
                         <td className="py-2.5 px-4 font-medium text-[#2c1b15]">
                           {day.date}{' '}
@@ -551,15 +569,18 @@ export function CollectionTrendsPage() {
                     <th className="py-3 px-4 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f7f2ea]">
-                  {(data?.recentDeposits || []).length === 0 ? (
+                <tbody
+                  key={pagedDeposits.map((tx) => tx.id).join('|') || 'empty'}
+                  className="divide-y divide-[#f7f2ea] table-body-reveal"
+                >
+                  {recentDeposits.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-8 text-center text-[#8f8278]">
                         No deposits in selected range.
                       </td>
                     </tr>
                   ) : (
-                    data.recentDeposits.map((tx) => (
+                    pagedDeposits.map((tx) => (
                       <tr key={tx.id} className="hover:bg-[#faf7f2]">
                         <td className="py-2.5 px-4 text-[#61554d] whitespace-nowrap">
                           {tx.time}
@@ -585,6 +606,22 @@ export function CollectionTrendsPage() {
                 </tbody>
               </table>
             </SmoothTableContainer>
+          )}
+
+          {!loading && (
+            <TablePagination
+              className="mt-3"
+              page={tablePage}
+              totalPages={tableTotalPages}
+              total={tableRows.length}
+              pageSize={tablePageSize}
+              onPageChange={setTablePage}
+              onPageSizeChange={(next) => {
+                setTablePageSize(next);
+                setTablePage(1);
+              }}
+              label="records"
+            />
           )}
         </div>
       </div>

@@ -103,7 +103,11 @@ function TargetRoleCard({
             </p>
           </div>
         ) : (
-          targets.map((t) => (
+          <div
+            key={targets.map((t) => t.id).join('|')}
+            className="space-y-3 table-body-reveal"
+          >
+          {targets.map((t) => (
             <div
               key={t.id}
               className="rounded-xl border border-[#ece5d8] bg-[#fcfaf6] p-3.5 transition-colors hover:border-[#dccfb9]"
@@ -194,7 +198,8 @@ function TargetRoleCard({
                 </div>
               </div>
             </div>
-          ))
+          ))}
+          </div>
         )}
       </div>
     </section>

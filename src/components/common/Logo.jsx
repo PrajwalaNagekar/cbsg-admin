@@ -3,10 +3,11 @@ import { cn } from '../../utils/helpers';
 
 export function Logo({
   variant = 'dark', // 'dark' (on dark brown bg), 'light' (on white/light bg), 'icon-only'
+  tone, // optional override for icon chip: 'dark' | 'light'
   size = 'md',
   className = '',
 }) {
-  const isDark = variant === 'dark';
+  const isDark = tone === 'dark' || (tone !== 'light' && variant === 'dark');
 
   return (
     <div className={cn('inline-flex items-center gap-3 select-none', className)}>
@@ -14,7 +15,9 @@ export function Logo({
       <div
         className={cn(
           'relative flex items-end justify-center w-9 h-9 rounded-xl shrink-0 transition-shadow',
-          isDark ? 'bg-white/10 ring-1 ring-white/15' : 'bg-cream-200/70 ring-1 ring-cream-line'
+          isDark
+            ? 'bg-[#3a281f] ring-1 ring-[#f5af38]/25'
+            : 'bg-[#efe6d8] ring-1 ring-[#e4d9c8]'
         )}
       >
         <svg
@@ -34,17 +37,10 @@ export function Logo({
               <stop offset="100%" stopColor="#d97706" />
             </linearGradient>
           </defs>
-        -
-          {/* Bar 1 */}
           <rect x="4" y="18" width="4.5" height="10" rx="1.5" fill="url(#cbsgGrad)" />
-          {/* Bar 2 */}
           <rect x="10.5" y="13" width="4.5" height="15" rx="1.5" fill="url(#cbsgGrad)" />
-          {/* Bar 3 */}
           <rect x="17" y="8" width="4.5" height="20" rx="1.5" fill="url(#cbsgGrad)" />
-          {/* Bar 4 */}
           <rect x="23.5" y="3" width="4.5" height="25" rx="1.5" fill="url(#cbsgGrad)" />
-
-          {/* Upward curved swoosh base */}
           <path
             d="M 3 28 C 12 29, 22 26, 29 18"
             stroke="url(#cbsgSwoosh)"

@@ -6,6 +6,7 @@ import {
   RotateCcw,
   CheckCircle2,
   Undo2,
+  Landmark,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
@@ -14,7 +15,9 @@ import OrgChartNode from '../components/OrgChartNode';
 import TeamTableView from '../components/TeamTableView';
 import AddMemberModal from '../components/AddMemberModal';
 import MemberDetailModal from '../components/MemberDetailModal';
+import BankVerificationDrawer from '../components/BankVerificationDrawer';
 import { mapTreeToOrgData, teamService } from '../services/team.service';
+import { bankVerificationService } from '../services/bankVerification.service';
 import { api } from '../../../services/api';
 
 const EMPTY_ORG = { admin: { id: 'admin-cbsg', title: 'CBSG Finance Limited · Admin', subtitle: '' }, leftColumn: [], rightColumn: [] };
@@ -28,6 +31,8 @@ export function TeamStructurePage() {
   const [loadError, setLoadError] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
+  const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
+  const [pendingBankCount, setPendingBankCount] = useState(0);
 
   // History for Undo (local reorder only — server mutations refetch instead)
   const [history, setHistory] = useState([]);
@@ -67,6 +72,21 @@ export function TeamStructurePage() {
     fetchTree(controller.signal);
     return () => controller.abort();
   }, [fetchTree]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    bankVerificationService
+      .list({ status: 'pending' }, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setPendingBankCount(data?.meta?.pending || 0);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPendingBankCount(0);
+      });
+    return () => controller.abort();
+  }, [isBankDrawerOpen]);
 
   // Reassign an agent via API, then refresh the tree
   const patchAgent = async (agentId, payload, successMsg) => {
@@ -180,6 +200,21 @@ export function TeamStructurePage() {
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Reset</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsBankDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 border border-white/20 text-white rounded-xl text-xs font-semibold transition-colors backdrop-blur-sm cursor-pointer"
+              title="Verify team bank accounts"
+            >
+              <Landmark className="w-3.5 h-3.5 text-[#f5bc5b]" />
+              <span>Bank verify</span>
+              {pendingBankCount > 0 && (
+                <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-[#c88a29] px-1.5 py-0.5 text-[10px] font-bold text-[#2c1b15]">
+                  {pendingBankCount}
+                </span>
+              )}
             </button>
 
             {/* + Add Member Button */}
@@ -319,6 +354,11 @@ export function TeamStructurePage() {
           onClose={() => setSelectedMember(null)}
           allLeads={allCurrentLeads}
           onUpdated={fetchTree}
+        />
+
+        <BankVerificationDrawer
+          isOpen={isBankDrawerOpen}
+          onClose={() => setIsBankDrawerOpen(false)}
         />
       </div>
     </DashboardLayout>

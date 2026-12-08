@@ -5,8 +5,6 @@ import {
   X,
   Eye,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   XCircle,
   Users,
@@ -15,10 +13,10 @@ import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '../../../components/common/CustomSelect';
 import DataTable from '../../../components/common/DataTable';
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 import { kycService } from '../services/kyc.service';
 import { ROUTES } from '../../../utils/constants';
-
-const PAGE_SIZE = 10;
 
 // UI filter label -> backend status enum
 const FILTER_TO_STATUS = {
@@ -26,12 +24,14 @@ const FILTER_TO_STATUS = {
   Approved: 'VERIFIED',
   Rejected: 'REJECTED',
   Pending: 'PENDING',
+  Empty: 'EMPTY',
 };
 
 const STATUS_BADGE = {
   VERIFIED: 'bg-[#e7f7ed] text-[#0f7642]',
   REJECTED: 'bg-[#fee2e2] text-[#b91c1c]',
   PENDING: 'bg-[#fef1db] text-[#b46500]',
+  EMPTY: 'bg-[#f3f1ec] text-[#6f6355]',
   IN_PROGRESS: 'bg-[#fef1db] text-[#b46500]',
   UNDER_REVIEW: 'bg-[#e0f2fe] text-[#0369a1]',
 };
@@ -40,6 +40,7 @@ const STATUS_LABEL = {
   VERIFIED: 'Approved',
   REJECTED: 'Rejected',
   PENDING: 'Pending',
+  EMPTY: 'Empty',
   IN_PROGRESS: 'In Progress',
   UNDER_REVIEW: 'Under Review',
 };
@@ -61,7 +62,13 @@ export function KycQueuePage() {
   const navigate = useNavigate();
   const [records, setRecords] = useState([]);
   const [meta, setMeta] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
-  const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: DEFAULT_PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,7 +90,7 @@ export function KycQueuePage() {
       const data = await kycService.getKycList(
         {
           page: pagination.page,
-          limit: PAGE_SIZE,
+          limit: pageSize,
           status: FILTER_TO_STATUS[selectedFilter],
           search: debouncedSearch || undefined,
         },
@@ -91,7 +98,9 @@ export function KycQueuePage() {
       );
       if (signal?.aborted) return;
       setRecords((data?.kycs || []).map(toRecord));
-      setPagination(data?.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
+      setPagination(
+        data?.pagination || { page: 1, limit: pageSize, total: 0, totalPages: 0 }
+      );
       setMeta(data?.meta || { total: 0, pending: 0, approved: 0, rejected: 0 });
     } catch (err) {
       if (!signal?.aborted) {
@@ -100,7 +109,7 @@ export function KycQueuePage() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [pagination.page, selectedFilter, debouncedSearch]);
+  }, [pagination.page, pageSize, selectedFilter, debouncedSearch]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,7 +120,7 @@ export function KycQueuePage() {
   // Reset to page 1 when filters/search change
   useEffect(() => {
     setPagination((prev) => ({ ...prev, page: 1 }));
-  }, [selectedFilter, debouncedSearch]);
+  }, [selectedFilter, debouncedSearch, pageSize]);
 
   const openReview = (rec) => {
     navigate(ROUTES.KYC_REVIEW, { state: { record: rec } });
@@ -232,7 +241,7 @@ export function KycQueuePage() {
               value={selectedFilter}
               onChange={setSelectedFilter}
               ariaLabel="KYC status"
-              options={['All', 'Approved', 'Rejected', 'Pending']}
+              options={['All', 'Approved', 'Rejected', 'Pending', 'Empty']}
               className="min-w-[128px]"
             />
           </>
@@ -383,78 +392,22 @@ export function KycQueuePage() {
             staggerRows
           />
 
-          {/* Pagination */}
-          {!loading && pagination.total > 0 && (() => {
-            const totalPages = Math.max(1, pagination.totalPages || 1);
-            const safePage = Math.min(pagination.page, totalPages);
-            const rangeStart = (safePage - 1) * PAGE_SIZE + 1;
-            const rangeEnd = Math.min(safePage * PAGE_SIZE, pagination.total);
-            const goToPage = (n) =>
-              setPagination((prev) => ({ ...prev, page: n }));
-
-            return (
-              <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-                <p className="text-[11px] font-medium text-[#8a6d3b]">
-                  Showing{' '}
-                  <span className="font-bold text-[#2c1b15]">{rangeStart}–{rangeEnd}</span>{' '}
-                  of <span className="font-bold text-[#2c1b15]">{pagination.total}</span>{' '}
-                  records
-                </p>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => goToPage(Math.max(1, safePage - 1))}
-                    disabled={safePage <= 1}
-                    aria-label="Previous page"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
-                    .reduce((acc, n, idx, arr) => {
-                      if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-                      acc.push(n);
-                      return acc;
-                    }, [])
-                    .map((item, idx) =>
-                      item === '…' ? (
-                        <span key={`ellipsis-${idx}`} className="px-1 text-[11px] font-semibold text-[#8a6d3b]">
-                          …
-                        </span>
-                      ) : (
-                        <button
-                          key={item}
-                          type="button"
-                          onClick={() => goToPage(item)}
-                          aria-label={`Page ${item}`}
-                          aria-current={item === safePage ? 'page' : undefined}
-                          className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                            item === safePage
-                              ? 'bg-[#2c1b15] text-white shadow-xs'
-                              : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                          }`}
-                        >
-                          {item}
-                        </button>
-                      )
-                    )}
-
-                  <button
-                    type="button"
-                    onClick={() => goToPage(Math.min(totalPages, safePage + 1))}
-                    disabled={safePage >= totalPages}
-                    aria-label="Next page"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
+          {!loading && (
+            <TablePagination
+              page={pagination.page}
+              totalPages={pagination.totalPages || 1}
+              total={pagination.total}
+              pageSize={pageSize}
+              onPageChange={(nextPage) =>
+                setPagination((prev) => ({ ...prev, page: nextPage }))
+              }
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPagination((prev) => ({ ...prev, page: 1 }));
+              }}
+              label="records"
+            />
+          )}
         </>
       )}
     </DashboardLayout>

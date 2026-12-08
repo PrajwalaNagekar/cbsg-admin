@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   MessageSquare,
   Search,
@@ -12,22 +10,23 @@ import CustomSelect from '../../../components/common/CustomSelect';
 import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 import { branchesService } from '../../admin/services/branches.service';
 import { formatBranchLabel } from '../services/team.service';
-
-const PAGE_SIZE = 10;
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 
 export function TeamTableView({ members, onSelectMember }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [branchFilter, setBranchFilter] = useState('All');
   const [roleFilter, setRoleFilter] = useState('All');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [branches, setBranches] = useState([]);
 
   useEffect(() => {
     let active = true;
     branchesService
-      .getBranches()
-      .then((list) => {
-        if (active) setBranches(Array.isArray(list) ? list : []);
+      .getBranches({ page: 1, limit: 100 })
+      .then((res) => {
+        if (active) setBranches(Array.isArray(res?.branches) ? res.branches : []);
       })
       .catch(() => {
         // Fallback cleanly to branches derived from members
@@ -66,12 +65,10 @@ export function TeamTableView({ members, onSelectMember }) {
     });
   }, [members, searchQuery, branchFilter, roleFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredMembers.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredMembers.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedMembers = filteredMembers.slice(startIndex, startIndex + PAGE_SIZE);
-  const rangeStart = filteredMembers.length === 0 ? 0 : startIndex + 1;
-  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredMembers.length);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedMembers = filteredMembers.slice(startIndex, startIndex + pageSize);
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
@@ -90,9 +87,12 @@ export function TeamTableView({ members, onSelectMember }) {
 
   return (
     <div className="space-y-4">
-    <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-xs overflow-hidden">
+    <div
+      className="rounded-2xl border border-[#e8d9bd] overflow-hidden shadow-[0_1px_2px_rgba(44,27,21,0.05),0_8px_24px_rgba(200,138,41,0.10)]"
+      style={{ backgroundColor: '#faf0da' }}
+    >
       {/* Controls Bar */}
-      <div className="p-4 border-b border-[#e8e2d5] flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-[#faf8f4]">
+      <div className="p-4 border-b border-[#ecd9b8] flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-[#f3e7cf]/70">
         {/* Search Input */}
         <div className="relative flex-1 max-w-sm">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8f8278] pointer-events-none" />
@@ -145,27 +145,30 @@ export function TeamTableView({ members, onSelectMember }) {
       </div>
 
       {/* Table Content */}
-      <SmoothTableContainer>
-        <table className="w-full text-left border-collapse">
+      <SmoothTableContainer scrollClassName="bg-white/70">
+        <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-[#e8e2d5] bg-[#fbf9f5] text-[10.5px] uppercase tracking-wider text-[#8f8278] font-bold">
-              <th className="py-3 px-4">Member</th>
-              <th className="py-3 px-4">Phone</th>
-              <th className="py-3 px-4">Role</th>
-              <th className="py-3 px-4">Branch</th>
-              <th className="py-3 px-4">Reports To</th>
-              <th className="py-3 px-4 text-center">Customers</th>
-              <th className="py-3 px-4 text-right">
+            <tr className="border-b border-[#ecd9b8] bg-[#f3e7cf]/70 text-[10.5px] uppercase tracking-wider text-[#8a6d3b] font-semibold">
+              <th className="py-3.5 px-4">Member</th>
+              <th className="py-3.5 px-4">Phone</th>
+              <th className="py-3.5 px-4">Role</th>
+              <th className="py-3.5 px-4">Branch</th>
+              <th className="py-3.5 px-4">Reports To</th>
+              <th className="py-3.5 px-4 text-center">Customers</th>
+              <th className="py-3.5 px-4 text-right">
                 <span className="inline-flex items-center gap-1 justify-end">
                   Volume <ArrowUpDown className="w-3 h-3" />
                 </span>
               </th>
-              <th className="py-3 px-4 text-right">Incentives</th>
-              <th className="py-3 px-4 text-center">Status</th>
-              <th className="py-3 px-4 text-right">Actions</th>
+              <th className="py-3.5 px-4 text-right">Incentives</th>
+              <th className="py-3.5 px-4 text-center">Status</th>
+              <th className="py-3.5 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#f2ede4] text-xs">
+          <tbody
+            key={paginatedMembers.map((m) => m.id).join('|') || 'empty'}
+            className="divide-y divide-[#f0e4c8] text-xs table-body-reveal"
+          >
             {paginatedMembers.length === 0 ? (
               <tr>
                 <td colSpan={10} className="py-8 text-center text-xs text-[#8f8278]">
@@ -176,7 +179,7 @@ export function TeamTableView({ members, onSelectMember }) {
               paginatedMembers.map((member) => (
                 <tr
                   key={member.id}
-                  className="hover:bg-[#faf7f2] transition-colors group cursor-pointer"
+                  className="hover:bg-[#f6ecd4] transition-colors group cursor-pointer"
                   onClick={() => onSelectMember && onSelectMember(member)}
                 >
                   {/* Member info */}
@@ -274,73 +277,18 @@ export function TeamTableView({ members, onSelectMember }) {
       </SmoothTableContainer>
     </div>
 
-    {/* Pagination */}
-    {filteredMembers.length > 0 && (
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-        <p className="text-[11px] font-medium text-[#8a6d3b]">
-          Showing{' '}
-          <span className="font-bold text-[#2c1b15]">
-            {rangeStart}–{rangeEnd}
-          </span>{' '}
-          of <span className="font-bold text-[#2c1b15]">{filteredMembers.length}</span> members
-        </p>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={safePage <= 1}
-            aria-label="Previous page"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-
-          {Array.from({ length: totalPages }, (_, i) => i + 1)
-            .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
-            .reduce((acc, n, idx, arr) => {
-              if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-              acc.push(n);
-              return acc;
-            }, [])
-            .map((item, idx) =>
-              item === '…' ? (
-                <span
-                  key={`ellipsis-${idx}`}
-                  className="px-1 text-[11px] font-semibold text-[#8a6d3b]"
-                >
-                  …
-                </span>
-              ) : (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setPage(item)}
-                  aria-label={`Page ${item}`}
-                  aria-current={item === safePage ? 'page' : undefined}
-                  className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                    item === safePage
-                      ? 'bg-[#2c1b15] text-white shadow-xs'
-                      : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                  }`}
-                >
-                  {item}
-                </button>
-              )
-            )}
-
-          <button
-            type="button"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={safePage >= totalPages}
-            aria-label="Next page"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    )}
+    <TablePagination
+      page={page}
+      totalPages={totalPages}
+      total={filteredMembers.length}
+      pageSize={pageSize}
+      onPageChange={setPage}
+      onPageSizeChange={(next) => {
+        setPageSize(next);
+        setPage(1);
+      }}
+      label="members"
+    />
     </div>
   );
 }

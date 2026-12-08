@@ -376,14 +376,17 @@ export function DashboardPage() {
               </span>
             </div>
 
-            {/* High-Fidelity SVG Curve Chart */}
+            {/* Collection trends graph */}
             {loading ? (
-              <div className="h-[190px] rounded-xl bg-[#faf7f0] animate-pulse" />
+              <div className="h-[240px] rounded-xl bg-[#faf7f0] animate-pulse" />
             ) : (
-              <CollectionTrendsChart
-                key={chartReplayKey}
-                data={data.collectionTrends}
-              />
+              <div className="rounded-xl border border-[#f0eae0] bg-[#faf8f4]/70 px-1 pt-2 pb-1">
+                <CollectionTrendsChart
+                  key={chartReplayKey}
+                  data={data.collectionTrends}
+                  svgHeight={240}
+                />
+              </div>
             )}
           </div>
 

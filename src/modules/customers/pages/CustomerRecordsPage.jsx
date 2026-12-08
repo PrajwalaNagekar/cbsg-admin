@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, X, Eye, Trash2, ChevronLeft, ChevronRight, Power } from 'lucide-react';
+import { Search, X, Eye, Trash2, Power } from 'lucide-react';
 import { notify } from '../../../utils/notify';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '../../../components/common/CustomSelect';
 import DataTable from '../../../components/common/DataTable';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 import { customerService } from '../services/customer.service';
 import { ROUTES } from '../../../utils/constants';
 
@@ -27,8 +29,6 @@ const kycClass = (kyc) => {
   return 'bg-[#fef1db] text-[#b46500]';
 };
 
-const PAGE_SIZE = 10;
-
 const STATUS_OPTIONS = [
   { value: 'All', label: 'All status' },
   { value: 'active', label: 'Active' },
@@ -37,7 +37,13 @@ const STATUS_OPTIONS = [
 
 export function CustomerRecordsPage() {
   const [customers, setCustomers] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: DEFAULT_PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
   const [meta, setMeta] = useState({ total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -63,14 +69,14 @@ export function CustomerRecordsPage() {
       setError('');
       const data = await customerService.getCustomers({
         page,
-        limit: PAGE_SIZE,
+        limit: pageSize,
         search: debouncedSearch || undefined,
         branch: selectedBranch !== 'All branches' ? selectedBranch : undefined,
         status: selectedStatus !== 'All' ? selectedStatus : undefined,
       });
       setCustomers(data.customers || []);
       setPagination(
-        data.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 }
+        data.pagination || { page: 1, limit: pageSize, total: 0, totalPages: 0 }
       );
       setMeta(data.meta || { total: 0 });
     } catch (err) {
@@ -78,7 +84,7 @@ export function CustomerRecordsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch, selectedBranch, selectedStatus]);
+  }, [page, pageSize, debouncedSearch, selectedBranch, selectedStatus]);
 
   useEffect(() => {
     fetchCustomers();
@@ -95,15 +101,13 @@ export function CustomerRecordsPage() {
     setPage(1);
   }, [debouncedSearch, selectedBranch, selectedStatus]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [pageSize]);
+
   const branches = useMemo(() => {
     return [...new Set(customers.map((customer) => customer.branch).filter(Boolean))];
   }, [customers]);
-
-  // Pagination meta comes from the API
-  const totalPages = Math.max(1, pagination.totalPages || 1);
-  const safePage = Math.min(page, totalPages);
-  const rangeStart = pagination.total === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(safePage * PAGE_SIZE, pagination.total);
 
   const columns = [
     {
@@ -375,64 +379,19 @@ export function CustomerRecordsPage() {
         emptyMessage="No customers found."
       />
 
-      {/* Pagination */}
-      {!loading && pagination.total > 0 && (
-        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-          <p className="text-[11px] font-medium text-[#8a6d3b]">
-            Showing <span className="font-bold text-[#2c1b15]">{rangeStart}–{rangeEnd}</span> of{' '}
-            <span className="font-bold text-[#2c1b15]">{pagination.total}</span> customers
-          </p>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={safePage <= 1}
-              aria-label="Previous page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
-              .reduce((acc, n, idx, arr) => {
-                if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-                acc.push(n);
-                return acc;
-              }, [])
-              .map((item, idx) =>
-                item === '…' ? (
-                  <span key={`ellipsis-${idx}`} className="px-1 text-[11px] font-semibold text-[#8a6d3b]">…</span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setPage(item)}
-                    aria-label={`Page ${item}`}
-                    aria-current={item === safePage ? 'page' : undefined}
-                    className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                      item === safePage
-                        ? 'bg-[#2c1b15] text-white shadow-xs'
-                        : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                    }`}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={safePage >= totalPages}
-              aria-label="Next page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+      {!loading && (
+        <TablePagination
+          page={page}
+          totalPages={pagination.totalPages || 1}
+          total={pagination.total}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setPage(1);
+          }}
+          label="customers"
+        />
       )}
 
       <ConfirmDialog

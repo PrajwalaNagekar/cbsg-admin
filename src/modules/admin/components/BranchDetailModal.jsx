@@ -12,15 +12,13 @@ import {
   Users,
   Phone,
   Mail,
-  ChevronLeft,
-  ChevronRight,
   Calendar,
   Hash,
 } from 'lucide-react';
 import SideDrawer from '../../../components/common/SideDrawer';
 import { branchesService } from '../services/branches.service';
-
-const PAGE_LIMIT = 15;
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 
 const STATUS_BADGE = {
   active: 'bg-[#e7f7ed] text-[#0f7642]',
@@ -61,6 +59,7 @@ export function BranchDetailModal({
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('team_lead'); // 'team_lead' | 'executive_manager'
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [cachedBranch, setCachedBranch] = useState(branch);
 
   useEffect(() => {
@@ -124,10 +123,10 @@ export function BranchDetailModal({
   const managerCount = current.managerCount ?? current.managers?.length ?? 0;
   const totalStaff = teamLeadCount + managerCount;
 
-  const totalPages = Math.max(1, Math.ceil(filteredStaff.length / PAGE_LIMIT));
+  const totalPages = Math.max(1, Math.ceil(filteredStaff.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_LIMIT;
-  const visibleStaff = filteredStaff.slice(startIndex, startIndex + PAGE_LIMIT);
+  const startIndex = (safePage - 1) * pageSize;
+  const visibleStaff = filteredStaff.slice(startIndex, startIndex + pageSize);
 
   return (
     <SideDrawer
@@ -320,7 +319,7 @@ export function BranchDetailModal({
                 Branch Staff Directory
               </h4>
               <p className="text-[10.5px] text-[#8f8278]">
-                Showing up to {PAGE_LIMIT} members per view · search by name, ID, phone, or email
+                {pageSize} members per page · search by name, ID, phone, or email
               </p>
             </div>
 
@@ -471,41 +470,19 @@ export function BranchDetailModal({
         </div>
 
         {!loading && filteredStaff.length > 0 && (
-          <div className="px-4 py-2.5 border-t border-[#efe8dc] bg-[#faf8f4] flex items-center justify-between text-[11px] text-[#7a6e67]">
-            <span>
-              Showing{' '}
-              <strong className="text-[#2c1b15]">
-                {startIndex + 1}–{Math.min(startIndex + PAGE_LIMIT, filteredStaff.length)}
-              </strong>{' '}
-              of <strong className="text-[#2c1b15]">{filteredStaff.length}</strong>
-            </span>
-
-            {totalPages > 1 && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#e5dccb] bg-white text-[#2c1b15] hover:bg-[#f5efe4] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  aria-label="Previous staff page"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <span className="px-1.5 font-semibold text-[#2c1b15]">
-                  {safePage} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#e5dccb] bg-white text-[#2c1b15] hover:bg-[#f5efe4] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  aria-label="Next staff page"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
+          <TablePagination
+            className="mt-0 rounded-none border-0 border-t border-[#efe8dc] bg-[#faf8f4] shadow-none py-2.5"
+            page={page}
+            totalPages={totalPages}
+            total={filteredStaff.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+            label="members"
+          />
         )}
       </div>
     </SideDrawer>

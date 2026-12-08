@@ -141,7 +141,7 @@ export function ReportPreviewModal({ report, isOpen, onClose }) {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f2ede4]">
+              <tbody className="divide-y divide-[#f2ede4] table-body-reveal">
                 {rows.map((row, idx) => (
                   <tr key={idx} className="hover:bg-[#faf7f2]">
                     {columns.map((col, cellIdx) => (

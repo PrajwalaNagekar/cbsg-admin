@@ -1,7 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
   Edit2,
   Plus,
   Power,
@@ -18,8 +16,8 @@ import { notify } from '../../../utils/notify';
 import { usersService } from '../services/users.service';
 import CreateUserModal from '../components/CreateUserModal';
 import EditUserModal from '../components/EditUserModal';
-
-const PAGE_SIZE = 10;
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 
 const STATUS_OPTIONS = [
   { value: 'All', label: 'All' },
@@ -32,8 +30,16 @@ export function UsersRolesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: DEFAULT_PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -45,26 +51,62 @@ export function UsersRolesPage() {
     if (pendingDelete) setCachedPendingDelete(pendingDelete);
   }, [pendingDelete]);
 
-  const loadUsers = useCallback(async () => {
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 400);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, statusFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [pageSize]);
+
+  const loadUsers = useCallback(async (overrides = {}) => {
+    const nextPage = overrides.page ?? page;
+    const nextSearch = overrides.search ?? debouncedSearch;
+    const nextStatus = overrides.status ?? statusFilter;
     try {
       setLoading(true);
       setError('');
-      const data = await usersService.getUsers();
-      setUsers(data);
+      const data = await usersService.getUsers({
+        page: nextPage,
+        limit: pageSize,
+        search: nextSearch || undefined,
+        status: nextStatus,
+      });
+      setUsers(data.users);
+      setPagination(
+        data.pagination || { page: 1, limit: pageSize, total: 0, totalPages: 0 }
+      );
     } catch (err) {
       setError(err.message || 'Failed to load staff users.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, pageSize, debouncedSearch, statusFilter]);
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
     usersService
-      .getUsers({}, controller.signal)
+      .getUsers(
+        {
+          page,
+          limit: pageSize,
+          search: debouncedSearch || undefined,
+          status: statusFilter,
+        },
+        controller.signal
+      )
       .then((data) => {
         if (controller.signal.aborted) return;
-        setUsers(data);
+        setUsers(data.users);
+        setPagination(
+          data.pagination || { page: 1, limit: pageSize, total: 0, totalPages: 0 }
+        );
         setError('');
       })
       .catch((err) => {
@@ -78,49 +120,21 @@ export function UsersRolesPage() {
     return () => {
       controller.abort();
     };
-  }, []);
-
-  // Filtered users
-  const filteredUsers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return users.filter((user) => {
-      const matchesSearch =
-        !q ||
-        (user.name || '').toLowerCase().includes(q) ||
-        (user.email || '').toLowerCase().includes(q) ||
-        (user.phone || '').toLowerCase().includes(q) ||
-        (user.role || '').toLowerCase().includes(q);
-
-      const matchesStatus =
-        statusFilter === 'All'
-          ? true
-          : (user.status || '').toLowerCase() === statusFilter.toLowerCase();
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [users, searchQuery, statusFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedUsers = filteredUsers.slice(startIndex, startIndex + PAGE_SIZE);
-  const rangeStart = filteredUsers.length === 0 ? 0 : startIndex + 1;
-  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredUsers.length);
+  }, [page, pageSize, debouncedSearch, statusFilter]);
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
-    setPage(1);
   };
 
   const handleStatusChange = (value) => {
     setStatusFilter(value);
-    setPage(1);
   };
 
   const handleAddUser = async (payload) => {
     const created = await usersService.createUser(payload);
-    setUsers((prev) => [created, ...prev]);
     notify.success(`Created ${created.name}.`);
+    setPage(1);
+    await loadUsers({ page: 1 });
     return created;
   };
 
@@ -135,7 +149,12 @@ export function UsersRolesPage() {
     try {
       setTogglingId(id);
       const updated = await usersService.toggleStatus(id);
-      setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
+      // Status filter may drop the row from the current page
+      if (statusFilter !== 'All' && updated.status !== statusFilter) {
+        await loadUsers();
+      } else {
+        setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
+      }
       notify.success(
         `${updated.name} ${updated.status === 'Active' ? 'enabled' : 'disabled'}.`
       );
@@ -151,9 +170,9 @@ export function UsersRolesPage() {
     try {
       setDeleting(true);
       await usersService.deleteUser(pendingDelete.id);
-      setUsers((prev) => prev.filter((u) => u.id !== pendingDelete.id));
       notify.success(`Deleted ${pendingDelete.name}.`);
       setPendingDelete(null);
+      await loadUsers();
     } catch (err) {
       notify.error(err.message || 'Failed to delete staff user.');
     } finally {
@@ -337,80 +356,26 @@ export function UsersRolesPage() {
           <h2 className="text-sm font-bold text-[#2c1b15] mb-3">Staff directory</h2>
           <DataTable
             columns={columns}
-            data={paginatedUsers}
+            data={users}
             loading={loading}
             loadingMessage="Loading staff users..."
             emptyMessage="No staff users found matching your criteria."
           />
         </div>
 
-        {/* Pagination */}
-        {!loading && filteredUsers.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-            <p className="text-[11px] font-medium text-[#8a6d3b]">
-              Showing{' '}
-              <span className="font-bold text-[#2c1b15]">
-                {rangeStart}–{rangeEnd}
-              </span>{' '}
-              of <span className="font-bold text-[#2c1b15]">{filteredUsers.length}</span> staff
-              users
-            </p>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={safePage <= 1}
-                aria-label="Previous page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
-                .reduce((acc, n, idx, arr) => {
-                  if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-                  acc.push(n);
-                  return acc;
-                }, [])
-                .map((item, idx) =>
-                  item === '…' ? (
-                    <span
-                      key={`ellipsis-${idx}`}
-                      className="px-1 text-[11px] font-semibold text-[#8a6d3b]"
-                    >
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setPage(item)}
-                      aria-label={`Page ${item}`}
-                      aria-current={item === safePage ? 'page' : undefined}
-                      className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                        item === safePage
-                          ? 'bg-[#2c1b15] text-white shadow-xs'
-                          : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
-
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={safePage >= totalPages}
-                aria-label="Next page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+        {!loading && (
+          <TablePagination
+            page={page}
+            totalPages={pagination.totalPages || 1}
+            total={pagination.total}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+            label="staff users"
+          />
         )}
       </div>
 

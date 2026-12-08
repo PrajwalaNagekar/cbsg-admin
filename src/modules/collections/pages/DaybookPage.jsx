@@ -1,13 +1,11 @@
-import React, { useState, useMemo } from 'react';
-import {
-  Download,
-  BookOpen,
-  CheckCircle2,
-} from 'lucide-react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Download, BookOpen, CheckCircle2 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import CustomSelect from '../../../components/common/CustomSelect';
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 import {
   daybookSummary,
   customerSavingsPassbook,
@@ -18,6 +16,8 @@ export function DaybookPage() {
   const [passbook] = useState(customerSavingsPassbook);
   const [selectedCustomer, setSelectedCustomer] = useState('All customers');
   const [selectedMode, setSelectedMode] = useState('All modes');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   const [toastMessage, setToastMessage] = useState('');
 
@@ -37,6 +37,15 @@ export function DaybookPage() {
       return matchCust && matchMode;
     });
   }, [passbook, selectedCustomer, selectedMode]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [selectedCustomer, selectedMode]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPassbook.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedPassbook = filteredPassbook.slice(startIndex, startIndex + pageSize);
 
   const passbookColumns = [
     {
@@ -240,8 +249,21 @@ export function DaybookPage() {
 
         <DataTable
           columns={passbookColumns}
-          data={filteredPassbook}
+          data={paginatedPassbook}
           emptyMessage="No passbook records match your filter criteria."
+        />
+
+        <TablePagination
+          page={page}
+          totalPages={totalPages}
+          total={filteredPassbook.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setPage(1);
+          }}
+          label="entries"
         />
       </div>
     </DashboardLayout>

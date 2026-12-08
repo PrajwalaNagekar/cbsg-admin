@@ -1,9 +1,35 @@
 import { api } from '../../../services/api';
 
 export const branchesService = {
-  async getBranches(signal) {
-    const { data } = await api.get('/admin/branches', { signal });
-    return data?.data || [];
+  async getBranches(params = {}, signal) {
+    // Support legacy call signature: getBranches(signal)
+    if (params && typeof params.aborted === 'boolean') {
+      signal = params;
+      params = {};
+    }
+
+    const { data } = await api.get('/admin/branches', { params, signal });
+    const payload = data?.data;
+    if (Array.isArray(payload)) {
+      return {
+        branches: payload,
+        pagination: {
+          page: 1,
+          limit: payload.length || 10,
+          total: payload.length,
+          totalPages: payload.length ? 1 : 0,
+        },
+      };
+    }
+    return {
+      branches: Array.isArray(payload?.branches) ? payload.branches : [],
+      pagination: payload?.pagination || {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+      },
+    };
   },
 
   async getBranchById(id, signal) {

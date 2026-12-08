@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from 'lucide-react';
+import { RotateCcw, Search, X } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import { LoadingState } from '../../../components/common/Loader';
 import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
 import { incentivesService } from '../services/incentives.service';
-
-const PAGE_SIZE = 10;
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 
 const EMPTY_METRICS = {
   accrued: '₹0.00',
@@ -21,9 +21,10 @@ export function IncentiveLedgerPage() {
   const [entries, setEntries] = useState([]);
   const [metrics, setMetrics] = useState(EMPTY_METRICS);
   const [filteredMetrics, setFilteredMetrics] = useState(EMPTY_METRICS);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [pagination, setPagination] = useState({
     page: 1,
-    limit: PAGE_SIZE,
+    limit: DEFAULT_PAGE_SIZE,
     total: 0,
     totalPages: 0,
   });
@@ -48,7 +49,7 @@ export function IncentiveLedgerPage() {
       try {
         const res = await incentivesService.getLedger({
           page,
-          limit: PAGE_SIZE,
+          limit: pageSize,
           search: debouncedSearch,
         });
         setEntries(res.entries);
@@ -62,7 +63,7 @@ export function IncentiveLedgerPage() {
         setRefreshing(false);
       }
     },
-    [page, debouncedSearch]
+    [page, pageSize, debouncedSearch]
   );
 
   useEffect(() => {
@@ -70,7 +71,7 @@ export function IncentiveLedgerPage() {
     incentivesService
       .getLedger({
         page,
-        limit: PAGE_SIZE,
+        limit: pageSize,
         search: debouncedSearch,
         signal: controller.signal,
       })
@@ -94,7 +95,7 @@ export function IncentiveLedgerPage() {
     return () => {
       controller.abort();
     };
-  }, [page, debouncedSearch]);
+  }, [page, pageSize, debouncedSearch]);
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
@@ -103,10 +104,6 @@ export function IncentiveLedgerPage() {
 
   const hasSearch = Boolean(debouncedSearch);
   const totalCount = pagination.total || 0;
-  const totalPages = Math.max(1, pagination.totalPages || 0);
-  const safePage = Math.min(page, totalPages);
-  const rangeStart = totalCount === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(safePage * PAGE_SIZE, totalCount);
 
   return (
     <DashboardLayout>
@@ -200,148 +197,103 @@ export function IncentiveLedgerPage() {
         </div>
 
         {/* Incentive Ledger Table */}
-        <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs overflow-hidden">
-          {loading ? (
-            <div className="py-16">
-              <LoadingState label="Loading incentive ledger..." />
-            </div>
-          ) : (
-            <SmoothTableContainer>
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#f0eae0] text-[10.5px] uppercase tracking-wider text-[#8f8278] font-bold">
-                    <th className="py-3.5 px-4 font-semibold">Date</th>
-                    <th className="py-3.5 px-4 font-semibold">Beneficiary</th>
-                    <th className="py-3.5 px-4 font-semibold">Source</th>
-                    <th className="py-3.5 px-4 font-semibold">Kind</th>
-                    <th className="py-3.5 px-4 font-semibold">Amount</th>
-                    <th className="py-3.5 px-4 font-semibold text-right">Status</th>
+        <div
+          className="rounded-2xl border border-[#e8d9bd] overflow-hidden shadow-[0_1px_2px_rgba(44,27,21,0.05),0_8px_24px_rgba(200,138,41,0.10)]"
+          style={{ backgroundColor: '#faf0da' }}
+        >
+          <SmoothTableContainer scrollClassName="bg-white/70">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-[#ecd9b8] bg-[#f3e7cf]/70 text-[10.5px] uppercase tracking-wider text-[#8a6d3b]">
+                  <th className="py-3.5 px-4 font-semibold">Date</th>
+                  <th className="py-3.5 px-4 font-semibold">Beneficiary</th>
+                  <th className="py-3.5 px-4 font-semibold">Source</th>
+                  <th className="py-3.5 px-4 font-semibold">Kind</th>
+                  <th className="py-3.5 px-4 font-semibold">Amount</th>
+                  <th className="py-3.5 px-4 font-semibold text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody
+                key={
+                  loading
+                    ? 'loading'
+                    : entries.length === 0
+                      ? 'empty'
+                      : entries.map((tx) => tx.id).join('|')
+                }
+                className={`divide-y divide-[#f0e4c8] ${!loading ? 'table-body-reveal' : ''}`}
+              >
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="py-12">
+                      <LoadingState label="Loading incentive ledger..." />
+                    </td>
                   </tr>
-                </thead>
-                <tbody
-                  key={`${page}-${debouncedSearch}`}
-                  className="divide-y divide-[#f7f2ea] text-xs"
-                >
-                  {entries.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-10 text-center text-xs text-[#8f8278]">
-                        {hasSearch
-                          ? 'No incentive ledger records found matching your search.'
-                          : 'No incentive ledger records yet.'}
+                ) : entries.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-xs text-[#8a7e75]">
+                      {hasSearch
+                        ? 'No incentive ledger records found matching your search.'
+                        : 'No incentive ledger records yet.'}
+                    </td>
+                  </tr>
+                ) : (
+                  entries.map((tx, rowIndex) => (
+                    <tr
+                      key={tx.id}
+                      className="table-row-reveal hover:bg-[#faf7f2] transition-colors"
+                      style={{ animationDelay: `${Math.min(rowIndex, 12) * 45}ms` }}
+                    >
+                      <td className="py-3.5 px-4 text-[#443831] font-normal whitespace-nowrap">
+                        {tx.date}
+                      </td>
+                      <td className="py-3.5 px-4 font-semibold text-[#2c1b15] whitespace-nowrap">
+                        <span>{tx.beneficiary}</span>
+                        {tx.beneficiaryRole && (
+                          <span className="ml-1.5 text-[10px] font-normal text-[#8f8278]">
+                            · {tx.beneficiaryRole}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 text-[#443831] whitespace-nowrap">{tx.source}</td>
+                      <td className="py-3.5 px-4 text-[#73665c] font-normal whitespace-nowrap">
+                        {tx.kind}
+                      </td>
+                      <td className="py-3.5 px-4 font-semibold text-[#2c1b15] whitespace-nowrap">
+                        {tx.amount}
+                      </td>
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                            tx.status === 'Payable'
+                              ? 'bg-[#fef4e6] text-[#b86200] border border-[#fde4c4]'
+                              : 'bg-[#e7f7ed] text-[#0d7a3e] border border-[#c3eed4]'
+                          }`}
+                        >
+                          {tx.status}
+                        </span>
                       </td>
                     </tr>
-                  ) : (
-                    entries.map((tx, rowIndex) => (
-                      <tr
-                        key={tx.id}
-                        className="table-row-reveal hover:bg-[#faf7f2] transition-colors"
-                        style={{ animationDelay: `${Math.min(rowIndex, 12) * 45}ms` }}
-                      >
-                        <td className="py-3 px-4 text-[#443831] font-normal whitespace-nowrap">
-                          {tx.date}
-                        </td>
-                        <td className="py-3 px-4 font-semibold text-[#2c1b15] whitespace-nowrap">
-                          <span>{tx.beneficiary}</span>
-                          {tx.beneficiaryRole && (
-                            <span className="ml-1.5 text-[10px] font-normal text-[#8f8278]">
-                              · {tx.beneficiaryRole}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-[#443831] whitespace-nowrap">{tx.source}</td>
-                        <td className="py-3 px-4 text-[#73665c] font-normal whitespace-nowrap">
-                          {tx.kind}
-                        </td>
-                        <td className="py-3 px-4 font-semibold text-[#2c1b15] whitespace-nowrap">
-                          {tx.amount}
-                        </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
-                              tx.status === 'Payable'
-                                ? 'bg-[#fef4e6] text-[#b86200] border border-[#fde4c4]'
-                                : 'bg-[#e7f7ed] text-[#0d7a3e] border border-[#c3eed4]'
-                            }`}
-                          >
-                            {tx.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </SmoothTableContainer>
-          )}
+                  ))
+                )}
+              </tbody>
+            </table>
+          </SmoothTableContainer>
         </div>
 
-        {/* Pagination */}
-        {!loading && totalCount > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-            <p className="text-[11px] font-medium text-[#8a6d3b]">
-              Showing{' '}
-              <span className="font-bold text-[#2c1b15]">
-                {rangeStart}–{rangeEnd}
-              </span>{' '}
-              of <span className="font-bold text-[#2c1b15]">{totalCount}</span>{' '}
-              entr{totalCount === 1 ? 'y' : 'ies'}
-            </p>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={safePage <= 1}
-                aria-label="Previous page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
-                .reduce((acc, n, idx, arr) => {
-                  if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-                  acc.push(n);
-                  return acc;
-                }, [])
-                .map((item, idx) =>
-                  item === '…' ? (
-                    <span
-                      key={`ellipsis-${idx}`}
-                      className="px-1 text-[11px] font-semibold text-[#8a6d3b]"
-                    >
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setPage(item)}
-                      aria-label={`Page ${item}`}
-                      aria-current={item === safePage ? 'page' : undefined}
-                      className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                        item === safePage
-                          ? 'bg-[#2c1b15] text-white shadow-xs'
-                          : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
-
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={safePage >= totalPages}
-                aria-label="Next page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+        {!loading && (
+          <TablePagination
+            page={page}
+            totalPages={pagination.totalPages || 1}
+            total={totalCount}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+            label={totalCount === 1 ? 'entry' : 'entries'}
+          />
         )}
       </div>
     </DashboardLayout>

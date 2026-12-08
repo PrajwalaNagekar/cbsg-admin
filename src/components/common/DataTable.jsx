@@ -72,7 +72,13 @@ export function DataTable({
             </tr>
           </thead>
           <tbody
-            key={loading ? 'loading' : data.length === 0 ? 'empty' : 'rows'}
+            key={
+              loading
+                ? 'loading'
+                : data.length === 0
+                  ? 'empty'
+                  : data.map((row) => row?.[rowKey]).join('|')
+            }
             className={cn(
               'divide-y divide-[#f0e4c8]',
               !loading && !staggerRows && 'table-body-reveal',

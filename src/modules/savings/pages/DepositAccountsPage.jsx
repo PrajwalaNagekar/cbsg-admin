@@ -1,15 +1,15 @@
 import React, { useState, useMemo } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { Calendar, Search, X } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '../../../components/common/CustomSelect';
 import { SmoothTableContainer } from '../../../components/common/SmoothTableContainer';
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 import {
   calculateTimeProgress,
   mockDepositAccounts,
 } from '../services/savings.service';
-
-const PAGE_SIZE = 10;
 
 const formatShortDate = (value) => {
   if (!value) return '—';
@@ -32,6 +32,7 @@ export function DepositAccountsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   // Filter accounts
   const filteredAccounts = useMemo(() => {
@@ -52,12 +53,10 @@ export function DepositAccountsPage() {
     });
   }, [accounts, searchQuery, statusFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredAccounts.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredAccounts.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedAccounts = filteredAccounts.slice(startIndex, startIndex + PAGE_SIZE);
-  const rangeStart = filteredAccounts.length === 0 ? 0 : startIndex + 1;
-  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredAccounts.length);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedAccounts = filteredAccounts.slice(startIndex, startIndex + pageSize);
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
@@ -121,7 +120,7 @@ export function DepositAccountsPage() {
         className="rounded-2xl border border-[#e8d9bd] overflow-hidden shadow-[0_1px_2px_rgba(44,27,21,0.05),0_8px_24px_rgba(200,138,41,0.10)]"
         style={{ backgroundColor: '#faf0da' }}
       >
-        <SmoothTableContainer scrollClassName="bg-white/75">
+        <SmoothTableContainer scrollClassName="bg-white/70">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-[#ecd9b8] bg-[#f3e7cf]/70 text-[10.5px] uppercase tracking-wider text-[#8a6d3b]">
@@ -137,7 +136,7 @@ export function DepositAccountsPage() {
             </thead>
             <tbody
               key={`${safePage}-${statusFilter}-${searchQuery}`}
-              className="divide-y divide-[#f0e4c8]"
+              className="divide-y divide-[#f0e4c8] table-body-reveal"
             >
               {paginatedAccounts.length === 0 ? (
                 <tr>
@@ -262,73 +261,18 @@ export function DepositAccountsPage() {
         </SmoothTableContainer>
       </div>
 
-      {/* Pagination */}
-      {filteredAccounts.length > 0 && (
-        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-          <p className="text-[11px] font-medium text-[#8a6d3b]">
-            Showing{' '}
-            <span className="font-bold text-[#2c1b15]">
-              {rangeStart}–{rangeEnd}
-            </span>{' '}
-            of <span className="font-bold text-[#2c1b15]">{filteredAccounts.length}</span> accounts
-          </p>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={safePage <= 1}
-              aria-label="Previous page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
-              .reduce((acc, n, idx, arr) => {
-                if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-                acc.push(n);
-                return acc;
-              }, [])
-              .map((item, idx) =>
-                item === '…' ? (
-                  <span
-                    key={`ellipsis-${idx}`}
-                    className="px-1 text-[11px] font-semibold text-[#8a6d3b]"
-                  >
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setPage(item)}
-                    aria-label={`Page ${item}`}
-                    aria-current={item === safePage ? 'page' : undefined}
-                    className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                      item === safePage
-                        ? 'bg-[#2c1b15] text-white shadow-xs'
-                        : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                    }`}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={safePage >= totalPages}
-              aria-label="Next page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        total={filteredAccounts.length}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => {
+          setPageSize(next);
+          setPage(1);
+        }}
+        label="accounts"
+      />
     </DashboardLayout>
   );
 }

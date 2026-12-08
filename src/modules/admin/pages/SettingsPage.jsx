@@ -2,11 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '../../../components/common/CustomSelect';
-import { Check, X } from 'lucide-react';
+import { Check, Landmark, X } from 'lucide-react';
+import { settingsService } from '../services/settings.service';
+import { notify } from '../../../utils/notify';
 
 export function SettingsPage() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [incentiveSaved, setIncentiveSaved] = useState(false);
+  const [withdrawalSaved, setWithdrawalSaved] = useState(false);
+  const [withdrawalLoading, setWithdrawalLoading] = useState(true);
+  const [withdrawalSaving, setWithdrawalSaving] = useState(false);
   const [pwdResetSuccess, setPwdResetSuccess] = useState(false);
 
   // Company details
@@ -32,6 +37,13 @@ export function SettingsPage() {
   const [showIncentiveRule, setShowIncentiveRule] = useState(false);
   const rulePopoverRef = useRef(null);
 
+  // Withdrawal thresholds
+  const [withdrawalData, setWithdrawalData] = useState({
+    teamLeadMinWithdrawal: 1000,
+    managerMinWithdrawal: 1000,
+    maxWithdrawalAmount: 0,
+  });
+
   useEffect(() => {
     if (!showIncentiveRule) return;
     const handleOutsideClick = (event) => {
@@ -42,6 +54,29 @@ export function SettingsPage() {
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [showIncentiveRule]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    settingsService
+      .getSettings(controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setWithdrawalData({
+          teamLeadMinWithdrawal: Number(data.teamLeadMinWithdrawal ?? 1000),
+          managerMinWithdrawal: Number(data.managerMinWithdrawal ?? 1000),
+          maxWithdrawalAmount: Number(data.maxWithdrawalAmount ?? 0),
+        });
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          notify.error(err.message || 'Failed to load withdrawal settings.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setWithdrawalLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
 
   const exampleEmAmount = (100 * Number(emRate || 0)) / 100;
   const exampleTlAmount = (100 * Number(tlRate || 0)) / 100;
@@ -70,6 +105,29 @@ export function SettingsPage() {
   const handleSaveIncentives = () => {
     setIncentiveSaved(true);
     setTimeout(() => setIncentiveSaved(false), 2500);
+  };
+
+  const handleSaveWithdrawal = async () => {
+    try {
+      setWithdrawalSaving(true);
+      const updated = await settingsService.updateSettings({
+        teamLeadMinWithdrawal: Number(withdrawalData.teamLeadMinWithdrawal) || 0,
+        managerMinWithdrawal: Number(withdrawalData.managerMinWithdrawal) || 0,
+        maxWithdrawalAmount: Number(withdrawalData.maxWithdrawalAmount) || 0,
+      });
+      setWithdrawalData({
+        teamLeadMinWithdrawal: Number(updated.teamLeadMinWithdrawal ?? 1000),
+        managerMinWithdrawal: Number(updated.managerMinWithdrawal ?? 1000),
+        maxWithdrawalAmount: Number(updated.maxWithdrawalAmount ?? 0),
+      });
+      setWithdrawalSaved(true);
+      notify.success('Withdrawal settings saved.');
+      setTimeout(() => setWithdrawalSaved(false), 2500);
+    } catch (err) {
+      notify.error(err.message || 'Failed to save withdrawal settings.');
+    } finally {
+      setWithdrawalSaving(false);
+    }
   };
 
   return (
@@ -391,6 +449,111 @@ export function SettingsPage() {
               className="px-5 py-2 bg-[#2c1b15] hover:bg-[#432b22] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               Save incentives
+            </button>
+          </div>
+        </div>
+
+        {/* Card 4: Withdrawal settings */}
+        <div className="bg-white rounded-2xl border border-[#e8e2d5] p-5 shadow-xs space-y-4 text-xs">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#2c1b15] flex items-center gap-2">
+                <Landmark className="w-4 h-4 text-[#c88a29]" />
+                Withdrawal settings
+              </h2>
+              <p className="mt-1 text-[11px] text-[#8f8278]">
+                Minimum amount required before Team Lead / Manager can request a
+                withdrawal. Set max to 0 for no upper limit.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                Team Lead minimum (₹)
+              </label>
+              <input
+                type="number"
+                min={0}
+                disabled={withdrawalLoading || withdrawalSaving}
+                value={withdrawalData.teamLeadMinWithdrawal}
+                onChange={(e) =>
+                  setWithdrawalData({
+                    ...withdrawalData,
+                    teamLeadMinWithdrawal: e.target.value,
+                  })
+                }
+                className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29] disabled:opacity-60"
+              />
+              <p className="mt-1 text-[10px] text-[#a2958b]">
+                Applies to /agent/team-lead/withdrawal
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                Manager minimum (₹)
+              </label>
+              <input
+                type="number"
+                min={0}
+                disabled={withdrawalLoading || withdrawalSaving}
+                value={withdrawalData.managerMinWithdrawal}
+                onChange={(e) =>
+                  setWithdrawalData({
+                    ...withdrawalData,
+                    managerMinWithdrawal: e.target.value,
+                  })
+                }
+                className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29] disabled:opacity-60"
+              />
+              <p className="mt-1 text-[10px] text-[#a2958b]">
+                Applies to /agent/manager/withdrawal
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#61554d] mb-1">
+                Maximum per request (₹)
+              </label>
+              <input
+                type="number"
+                min={0}
+                disabled={withdrawalLoading || withdrawalSaving}
+                value={withdrawalData.maxWithdrawalAmount}
+                onChange={(e) =>
+                  setWithdrawalData({
+                    ...withdrawalData,
+                    maxWithdrawalAmount: e.target.value,
+                  })
+                }
+                className="w-full px-3 py-2 bg-white border border-[#e8e2d5] rounded-xl text-xs text-[#2c1b15] focus:outline-none focus:border-[#c88a29] disabled:opacity-60"
+              />
+              <p className="mt-1 text-[10px] text-[#a2958b]">
+                0 = no maximum limit
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#efe4cf] bg-[#fdfaf4] px-3.5 py-2.5 text-[11px] text-[#61554d]">
+            Example: if Team Lead minimum is ₹1,000, a request of ₹999 is blocked;
+            ₹1,000 or more is allowed.
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-1">
+            {withdrawalSaved && (
+              <span className="text-xs text-[#0d7a3e] font-semibold flex items-center gap-1">
+                <Check className="w-3.5 h-3.5" /> Withdrawal settings saved
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={withdrawalLoading || withdrawalSaving}
+              onClick={handleSaveWithdrawal}
+              className="px-5 py-2 bg-[#2c1b15] hover:bg-[#432b22] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {withdrawalSaving ? 'Saving…' : 'Save withdrawal settings'}
             </button>
           </div>
         </div>

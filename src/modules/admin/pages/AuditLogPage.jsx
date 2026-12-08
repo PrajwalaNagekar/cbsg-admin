@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   RotateCcw,
   Search,
@@ -16,8 +14,8 @@ import { SmoothTableContainer } from '../../../components/common/SmoothTableCont
 import AuditDetailModal from '../components/AuditDetailModal';
 import { auditService } from '../services/audit.service';
 import { parseAuditEntry } from '../utils/auditDiff';
-
-const PAGE_SIZE = 10;
+import TablePagination from '../../../components/common/TablePagination';
+import { DEFAULT_PAGE_SIZE } from '../../../utils/pagination';
 
 const USER_BADGE_CLASS = {
   'Super Admin': 'bg-[#f4ecd8] text-[#73430c] border-[#e5d4b5]',
@@ -59,9 +57,10 @@ const renderInlineChangeValue = (value, maxLen = 28) => {
 export function AuditLogPage() {
   const [logs, setLogs] = useState([]);
   const [availableFilters, setAvailableFilters] = useState({ actions: [], users: [] });
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [pagination, setPagination] = useState({
     page: 1,
-    limit: PAGE_SIZE,
+    limit: DEFAULT_PAGE_SIZE,
     total: 0,
     totalPages: 0,
   });
@@ -89,7 +88,7 @@ export function AuditLogPage() {
       try {
         const res = await auditService.getLogs({
           page,
-          limit: PAGE_SIZE,
+          limit: pageSize,
           search: debouncedSearch,
           action: actionFilter,
           user: userFilter,
@@ -104,7 +103,7 @@ export function AuditLogPage() {
         setReloading(false);
       }
     },
-    [page, debouncedSearch, actionFilter, userFilter]
+    [page, pageSize, debouncedSearch, actionFilter, userFilter]
   );
 
   useEffect(() => {
@@ -112,7 +111,7 @@ export function AuditLogPage() {
     auditService
       .getLogs({
         page,
-        limit: PAGE_SIZE,
+        limit: pageSize,
         search: debouncedSearch,
         action: actionFilter,
         user: userFilter,
@@ -137,7 +136,7 @@ export function AuditLogPage() {
     return () => {
       controller.abort();
     };
-  }, [page, debouncedSearch, actionFilter, userFilter]);
+  }, [page, pageSize, debouncedSearch, actionFilter, userFilter]);
 
   const enrichedEntries = useMemo(
     () => logs.map((log) => ({ log, parsed: parseAuditEntry(log) })),
@@ -155,10 +154,6 @@ export function AuditLogPage() {
   }, [availableFilters.users]);
 
   const totalCount = pagination.total || 0;
-  const totalPages = Math.max(1, pagination.totalPages || 0);
-  const safePage = Math.min(page, totalPages);
-  const rangeStart = totalCount === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(safePage * PAGE_SIZE, totalCount);
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
@@ -260,40 +255,50 @@ export function AuditLogPage() {
           className="rounded-2xl border border-[#e8d9bd] overflow-hidden shadow-[0_1px_2px_rgba(44,27,21,0.05),0_8px_24px_rgba(200,138,41,0.10)]"
           style={{ backgroundColor: '#faf0da' }}
         >
-          {loading ? (
-            <div className="bg-white/75 py-16">
-              <LoadingState label="Loading audit logs..." />
-            </div>
-          ) : (
-            <SmoothTableContainer scrollClassName="bg-white/75">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-[#ecd9b8] bg-[#f3e7cf]/70 text-[10.5px] font-semibold text-[#8a6d3b] uppercase tracking-wider">
-                    <th className="py-3.5 px-4 whitespace-nowrap">Timestamp</th>
-                    <th className="py-3.5 px-3 whitespace-nowrap">User</th>
-                    <th className="py-3.5 px-3 min-w-[230px]">Action & Summary</th>
-                    <th className="py-3.5 px-3 whitespace-nowrap">Entity</th>
-                    <th className="py-3.5 px-3 min-w-[330px]">Changes (Before → After)</th>
-                    <th className="py-3.5 px-4 text-right whitespace-nowrap">Details</th>
+          <SmoothTableContainer scrollClassName="bg-white/70">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-[#ecd9b8] bg-[#f3e7cf]/70 text-[10.5px] font-semibold text-[#8a6d3b] uppercase tracking-wider">
+                  <th className="py-3.5 px-4 whitespace-nowrap">Timestamp</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">User</th>
+                  <th className="py-3.5 px-3 min-w-[230px]">Action & Summary</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Entity</th>
+                  <th className="py-3.5 px-3 min-w-[330px]">Changes (Before → After)</th>
+                  <th className="py-3.5 px-4 text-right whitespace-nowrap">Details</th>
+                </tr>
+              </thead>
+              <tbody
+                key={
+                  loading
+                    ? 'loading'
+                    : enrichedEntries.length === 0
+                      ? 'empty'
+                      : enrichedEntries.map(({ log }) => log.id).join('|')
+                }
+                className={`divide-y divide-[#f0e4c8] ${!loading ? 'table-body-reveal' : ''}`}
+              >
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="py-12">
+                      <LoadingState label="Loading audit logs..." />
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-[#f0e4c8]">
-                  {enrichedEntries.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-12 text-center text-xs text-[#8a7e75]">
-                        No audit records found matching your filters.
-                      </td>
-                    </tr>
-                  ) : (
-                    enrichedEntries.map(({ log, parsed }) => {
-                      const visibleChanges = parsed.displayChanges.slice(0, 3);
-                      const remainingCount =
-                        parsed.displayChanges.length - visibleChanges.length;
+                ) : enrichedEntries.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-xs text-[#8a7e75]">
+                      No audit records found matching your filters.
+                    </td>
+                  </tr>
+                ) : (
+                  enrichedEntries.map(({ log, parsed }) => {
+                    const visibleChanges = parsed.displayChanges.slice(0, 3);
+                    const remainingCount =
+                      parsed.displayChanges.length - visibleChanges.length;
 
-                      return (
-                        <tr
-                          key={log.id}
-                          onClick={() => setSelectedEntry({ log, parsed })}
+                    return (
+                      <tr
+                        key={log.id}
+                        onClick={() => setSelectedEntry({ log, parsed })}
                           className="hover:bg-[#f6ecd4]/70 transition-colors align-top cursor-pointer"
                         >
                           {/* Timestamp */}
@@ -390,78 +395,24 @@ export function AuditLogPage() {
                       );
                     })
                   )}
-                </tbody>
-              </table>
-            </SmoothTableContainer>
-          )}
+              </tbody>
+            </table>
+          </SmoothTableContainer>
         </div>
 
-        {/* Pagination */}
-        {!loading && totalCount > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
-            <p className="text-[11px] font-medium text-[#8a6d3b]">
-              Showing{' '}
-              <span className="font-bold text-[#2c1b15]">
-                {rangeStart}–{rangeEnd}
-              </span>{' '}
-              of <span className="font-bold text-[#2c1b15]">{totalCount}</span> audit events
-            </p>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={safePage <= 1}
-                aria-label="Previous page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
-                .reduce((acc, n, idx, arr) => {
-                  if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
-                  acc.push(n);
-                  return acc;
-                }, [])
-                .map((item, idx) =>
-                  item === '…' ? (
-                    <span
-                      key={`ellipsis-${idx}`}
-                      className="px-1 text-[11px] font-semibold text-[#8a6d3b]"
-                    >
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setPage(item)}
-                      aria-label={`Page ${item}`}
-                      aria-current={item === safePage ? 'page' : undefined}
-                      className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                        item === safePage
-                          ? 'bg-[#2c1b15] text-white shadow-xs'
-                          : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
-
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={safePage >= totalPages}
-                aria-label="Next page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+        {!loading && (
+          <TablePagination
+            page={page}
+            totalPages={pagination.totalPages || 1}
+            total={totalCount}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+            label="audit events"
+          />
         )}
       </div>
 

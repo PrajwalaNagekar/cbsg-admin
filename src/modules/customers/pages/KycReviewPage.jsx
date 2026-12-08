@@ -75,6 +75,7 @@ const STATUS_STYLES = {
   APPROVED: 'bg-[#e7f7ed] text-[#0f7642]',
   REJECTED: 'bg-[#fee2e2] text-[#b91c1c]',
   PENDING: 'bg-[#fef1db] text-[#b46500]',
+  EMPTY: 'bg-[#f3f1ec] text-[#6f6355]',
   IN_PROGRESS: 'bg-[#fef1db] text-[#b46500]',
   UNDER_REVIEW: 'bg-[#e0f2fe] text-[#0369a1]',
 };
@@ -82,6 +83,7 @@ const STATUS_STYLES = {
 const statusLabel = (status) => {
   if (status === 'VERIFIED' || status === 'Approved') return 'Approved';
   if (status === 'REJECTED' || status === 'Rejected') return 'Rejected';
+  if (status === 'EMPTY' || status === 'Empty') return 'Empty';
   if (!status || status === 'PENDING' || status === 'IN_PROGRESS' || status === 'Pending') {
     return 'Pending';
   }
