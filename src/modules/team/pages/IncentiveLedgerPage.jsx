@@ -218,7 +218,10 @@ export function IncentiveLedgerPage() {
                     <th className="py-3.5 px-4 font-semibold text-right">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f7f2ea] text-xs">
+                <tbody
+                  key={`${page}-${debouncedSearch}`}
+                  className="divide-y divide-[#f7f2ea] text-xs"
+                >
                   {entries.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-10 text-center text-xs text-[#8f8278]">
@@ -228,8 +231,12 @@ export function IncentiveLedgerPage() {
                       </td>
                     </tr>
                   ) : (
-                    entries.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-[#faf7f2] transition-colors">
+                    entries.map((tx, rowIndex) => (
+                      <tr
+                        key={tx.id}
+                        className="table-row-reveal hover:bg-[#faf7f2] transition-colors"
+                        style={{ animationDelay: `${Math.min(rowIndex, 12) * 45}ms` }}
+                      >
                         <td className="py-3 px-4 text-[#443831] font-normal whitespace-nowrap">
                           {tx.date}
                         </td>

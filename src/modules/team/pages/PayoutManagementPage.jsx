@@ -185,7 +185,10 @@ export function PayoutManagementPage() {
                   <th className="py-3.5 px-4 text-right font-semibold"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f7f2ea] text-xs">
+              <tbody
+                key={`${safePage}-${activeTab}-${statusFilter}-${searchQuery}`}
+                className="divide-y divide-[#f7f2ea] text-xs"
+              >
                 {paginatedPayouts.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="py-8 text-center text-xs text-[#8f8278]">
@@ -193,8 +196,12 @@ export function PayoutManagementPage() {
                     </td>
                   </tr>
                 ) : (
-                  paginatedPayouts.map((row) => (
-                    <tr key={row.id} className="hover:bg-[#faf7f2] transition-colors">
+                  paginatedPayouts.map((row, rowIndex) => (
+                    <tr
+                      key={row.id}
+                      className="table-row-reveal hover:bg-[#faf7f2] transition-colors"
+                      style={{ animationDelay: `${Math.min(rowIndex, 12) * 45}ms` }}
+                    >
                       {/* Beneficiary */}
                       <td className="py-3.5 px-4 font-semibold text-[#2c1b15] whitespace-nowrap">
                         {row.beneficiary}

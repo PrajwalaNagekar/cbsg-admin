@@ -23,6 +23,7 @@ import { SmoothTableContainer } from './SmoothTableContainer';
  * loading: renders the shared centered table loader row when true
  * loadingMessage: optional text shown under the loader
  * onRowClick: optional (row) => void
+ * staggerRows: cascade rows in one-by-one with a fade+settle animation
  */
 export function DataTable({
   columns,
@@ -33,6 +34,7 @@ export function DataTable({
   loadingMessage = 'Loading records...',
   onRowClick,
   rowClassName,
+  staggerRows = false,
   bare = false,
 }) {
   const alignClass = (align) =>
@@ -73,7 +75,7 @@ export function DataTable({
             key={loading ? 'loading' : data.length === 0 ? 'empty' : 'rows'}
             className={cn(
               'divide-y divide-[#f0e4c8]',
-              !loading && 'table-body-reveal',
+              !loading && !staggerRows && 'table-body-reveal',
             )}
           >
             {loading ? (
@@ -92,12 +94,18 @@ export function DataTable({
                 </td>
               </tr>
             ) : (
-              data.map((row) => (
+              data.map((row, rowIndex) => (
                 <tr
                   key={row[rowKey]}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  style={
+                    staggerRows
+                      ? { animationDelay: `${Math.min(rowIndex, 12) * 45}ms` }
+                      : undefined
+                  }
                   className={cn(
                     'transition-colors hover:bg-[#f6ecd4]',
+                    staggerRows && 'table-row-reveal',
                     onRowClick && 'cursor-pointer',
                     typeof rowClassName === 'function'
                       ? rowClassName(row)

@@ -7,6 +7,9 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  XCircle,
+  Users,
 } from 'lucide-react';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import PageHeader from '../../../components/common/PageHeader';
@@ -255,33 +258,105 @@ export function KycQueuePage() {
         </div>
       )}
 
-      {/* 2. Metric Statistics Cards (from API meta) */}
+      {/* 2. Metric Statistics Cards (from API meta) — click to filter */}
       <div className="bg-white rounded-2xl border border-[#e8e2d5] shadow-2xs mb-5 p-5">
-        <div className="grid grid-cols-3 divide-x divide-[#f0ebdF]">
-          <div className="pr-4 sm:pr-8">
-            <span className="text-[11px] font-medium text-[#7a6e67] block">
-              Approved
-            </span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#2c1b15] tracking-tight">
-              {meta.approved}
-            </span>
-          </div>
-          <div className="px-4 sm:px-8">
-            <span className="text-[11px] font-medium text-[#7a6e67] block">
-              Rejected
-            </span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#2c1b15] tracking-tight">
-              {meta.rejected}
-            </span>
-          </div>
-          <div className="pl-4 sm:pl-8">
-            <span className="text-[11px] font-medium text-[#7a6e67] block">
-              Pending
-            </span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#2c1b15] tracking-tight">
-              {meta.pending}
-            </span>
-          </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            {
+              label: 'Total',
+              value: meta.total,
+              icon: Users,
+              iconClass: 'bg-[#f0ebdf] text-[#7a6e67]',
+              barClass: 'bg-[#7a6e67]',
+              filter: 'All',
+            },
+            {
+              label: 'Approved',
+              value: meta.approved,
+              icon: CheckCircle2,
+              iconClass: 'bg-[#e7f7ed] text-[#0f7642]',
+              barClass: 'bg-[#22c55e]',
+              filter: 'Approved',
+            },
+            {
+              label: 'Rejected',
+              value: meta.rejected,
+              icon: XCircle,
+              iconClass: 'bg-[#fee2e2] text-[#b91c1c]',
+              barClass: 'bg-[#ef4444]',
+              filter: 'Rejected',
+            },
+            {
+              label: 'Pending',
+              value: meta.pending,
+              icon: Clock,
+              iconClass: 'bg-[#fef1db] text-[#b46500]',
+              barClass: 'bg-[#f59e0b]',
+              filter: 'Pending',
+            },
+          ].map(({ label, value, icon: Icon, iconClass, barClass, filter }) => {
+            const active = selectedFilter === filter;
+            const share = meta.total > 0 ? Math.round(((value ?? 0) / meta.total) * 100) : 0;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() =>
+                  setSelectedFilter(active && filter !== 'All' ? 'All' : filter)
+                }
+                title={filter === 'All' ? 'Show all records' : `Filter: ${label}`}
+                className={`group relative flex flex-col gap-3 p-4 rounded-2xl border text-left transition-all duration-300 cursor-pointer overflow-hidden ${
+                  active
+                    ? 'border-transparent shadow-lg shadow-[#2c1b15]/10 bg-[linear-gradient(#faf7f0,#faf7f0)_padding-box,linear-gradient(135deg,#2c1b15_0%,#b8a98f_45%,#2c1b15_100%)_border-box] bg-origin-border'
+                    : 'border-[#e8e2d5] bg-white hover:border-[#cfc6b4] hover:shadow-xl hover:shadow-[#2c1b15]/10 hover:-translate-y-1'
+                }`}
+              >
+                {/* Shine sweep on hover */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -translate-x-[120%] bg-gradient-to-r from-transparent via-white/70 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[120%]"
+                />
+                {/* Active gradient glow at top edge */}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#b8a98f] to-transparent"
+                  />
+                )}
+                <div className="relative flex items-start justify-between gap-2">
+                  <span
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 ${iconClass}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  {active && filter !== 'All' && (
+                    <span className="mt-1 px-2 py-0.5 rounded-full bg-[#2c1b15] text-white text-[9px] font-bold uppercase tracking-wider">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <span className="text-[11px] font-semibold text-[#7a6e67] uppercase tracking-wider block">
+                    {label}
+                  </span>
+                  <span className="text-2xl sm:text-[28px] font-extrabold text-[#2c1b15] tracking-tight leading-tight">
+                    {value ?? 0}
+                  </span>
+                </div>
+                <div className="relative mt-auto">
+                  <div className="h-1.5 w-full rounded-full bg-[#f0ebdf] overflow-hidden">
+                    <div
+                      className={`stat-bar-fill h-full rounded-full transition-all duration-500 ${barClass}`}
+                      style={{ width: `${share}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] font-medium text-[#a89c92] mt-1.5 block">
+                    {share}% of total
+                  </span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -305,41 +380,81 @@ export function KycQueuePage() {
             loading={loading}
             loadingMessage="Loading KYC queue..."
             emptyMessage="No KYC records match your criteria."
+            staggerRows
           />
 
           {/* Pagination */}
-          {!loading && pagination.totalPages > 1 && (
-            <div className="mt-4 flex items-center justify-between text-xs text-[#7a6e67]">
-              <span>
-                Page {pagination.page} of {pagination.totalPages} ·{' '}
-                {pagination.total} records
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={pagination.page <= 1}
-                  onClick={() =>
-                    setPagination((prev) => ({ ...prev, page: prev.page - 1 }))
-                  }
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#ded8cb] bg-white font-semibold text-[#2c1b15] hover:bg-[#faf7f0] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  disabled={pagination.page >= pagination.totalPages}
-                  onClick={() =>
-                    setPagination((prev) => ({ ...prev, page: prev.page + 1 }))
-                  }
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#ded8cb] bg-white font-semibold text-[#2c1b15] hover:bg-[#faf7f0] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  Next
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
+          {!loading && pagination.total > 0 && (() => {
+            const totalPages = Math.max(1, pagination.totalPages || 1);
+            const safePage = Math.min(pagination.page, totalPages);
+            const rangeStart = (safePage - 1) * PAGE_SIZE + 1;
+            const rangeEnd = Math.min(safePage * PAGE_SIZE, pagination.total);
+            const goToPage = (n) =>
+              setPagination((prev) => ({ ...prev, page: n }));
+
+            return (
+              <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#e8d9bd] bg-[#faf0da] px-4 py-3 shadow-[0_1px_2px_rgba(44,27,21,0.05)]">
+                <p className="text-[11px] font-medium text-[#8a6d3b]">
+                  Showing{' '}
+                  <span className="font-bold text-[#2c1b15]">{rangeStart}–{rangeEnd}</span>{' '}
+                  of <span className="font-bold text-[#2c1b15]">{pagination.total}</span>{' '}
+                  records
+                </p>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => goToPage(Math.max(1, safePage - 1))}
+                    disabled={safePage <= 1}
+                    aria-label="Previous page"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  {Array.from({ length: totalPages }, (_, i) => i + 1)
+                    .filter((n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1)
+                    .reduce((acc, n, idx, arr) => {
+                      if (idx > 0 && n - arr[idx - 1] > 1) acc.push('…');
+                      acc.push(n);
+                      return acc;
+                    }, [])
+                    .map((item, idx) =>
+                      item === '…' ? (
+                        <span key={`ellipsis-${idx}`} className="px-1 text-[11px] font-semibold text-[#8a6d3b]">
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => goToPage(item)}
+                          aria-label={`Page ${item}`}
+                          aria-current={item === safePage ? 'page' : undefined}
+                          className={`h-8 min-w-8 px-2 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                            item === safePage
+                              ? 'bg-[#2c1b15] text-white shadow-xs'
+                              : 'border border-[#e0cba4] bg-white/70 text-[#5e4a2a] hover:bg-white'
+                          }`}
+                        >
+                          {item}
+                        </button>
+                      )
+                    )}
+
+                  <button
+                    type="button"
+                    onClick={() => goToPage(Math.min(totalPages, safePage + 1))}
+                    disabled={safePage >= totalPages}
+                    aria-label="Next page"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0cba4] bg-white/70 text-[#5e4a2a] transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </>
       )}
     </DashboardLayout>

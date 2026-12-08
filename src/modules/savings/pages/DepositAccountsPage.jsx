@@ -135,7 +135,10 @@ export function DepositAccountsPage() {
                 <th className="py-3.5 pr-5 pl-3 font-semibold text-right whitespace-nowrap">STATUS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f0e4c8]">
+            <tbody
+              key={`${safePage}-${statusFilter}-${searchQuery}`}
+              className="divide-y divide-[#f0e4c8]"
+            >
               {paginatedAccounts.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-xs text-[#8a7e75]">
@@ -143,7 +146,7 @@ export function DepositAccountsPage() {
                   </td>
                 </tr>
               ) : (
-                paginatedAccounts.map((item) => {
+                paginatedAccounts.map((item, rowIndex) => {
                   const info =
                     item.progressInfo ||
                     calculateTimeProgress(item.startDate, item.endDate);
@@ -157,7 +160,8 @@ export function DepositAccountsPage() {
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-[#f6ecd4]/70 transition-colors"
+                      className="table-row-reveal hover:bg-[#f6ecd4]/70 transition-colors"
+                      style={{ animationDelay: `${Math.min(rowIndex, 12) * 45}ms` }}
                     >
                       {/* ACCOUNT */}
                       <td className="py-3.5 pl-5 pr-3 font-bold text-[#2c1b15] font-mono whitespace-nowrap">
